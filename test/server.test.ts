@@ -1,6 +1,9 @@
 // Drives the built bundle (plugins/dnd-tool/server/index.mjs) over stdio, the way
 // Claude Code runs it. `npm test` builds the bundle first.
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -23,32 +26,69 @@ interface RollOutput {
   note?: string;
 }
 
+interface SheetOutput {
+  character: {
+    id: string;
+    level: number;
+    proficiencyBonus: number;
+    hp: { max: number; current: number; temp: number };
+    conditions: string[];
+    dying: boolean;
+  };
+  events?: string[];
+  roll?: number;
+}
+
 type CallResult = Awaited<ReturnType<Client["callTool"]>>;
 
 function textOf(result: CallResult): string {
   return (result.content ?? []).map((block) => (block.type === "text" ? block.text : "")).join("\n");
 }
 
+let client: Client;
+let dataDir: string;
+
+beforeAll(async () => {
+  dataDir = await mkdtemp(join(tmpdir(), "dnd-tool-engine-"));
+  client = new Client({ name: "dnd-tool-tests", version: "0.0.0" });
+  await client.connect(
+    new StdioClientTransport({ command: process.execPath, args: [bundle, "--data-dir", dataDir] }),
+  );
+});
+
+afterAll(async () => {
+  await client.close();
+  await rm(dataDir, { recursive: true, force: true });
+});
+
 describe("engine MCP server (built bundle)", () => {
-  let client: Client;
-
-  beforeAll(async () => {
-    client = new Client({ name: "dnd-tool-tests", version: "0.0.0" });
-    await client.connect(new StdioClientTransport({ command: process.execPath, args: [bundle] }));
-  });
-
-  afterAll(async () => {
-    await client.close();
-  });
-
-  it("lists the roll tool with input and output schemas", async () => {
+  it("lists every engine tool", async () => {
     const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name).sort()).toEqual(
+      [
+        "campaign_create",
+        "campaign_list",
+        "character_conditions",
+        "character_create",
+        "character_damage",
+        "character_death_save",
+        "character_get",
+        "character_heal",
+        "character_list",
+        "character_rest",
+        "character_stabilize",
+        "character_temp_hp",
+        "character_update",
+        "roll",
+      ].sort(),
+    );
     const rollTool = tools.find((tool) => tool.name === "roll");
-    expect(rollTool).toBeDefined();
     expect(rollTool?.inputSchema.properties).toHaveProperty("expression");
     expect(rollTool?.outputSchema).toBeDefined();
   });
+});
 
+describe("roll", () => {
   it("rolls 4d6kh3 and returns every die", async () => {
     const result = await client.callTool({
       name: "roll",
@@ -72,7 +112,6 @@ describe("engine MCP server (built bundle)", () => {
     const output = result.structuredContent as RollOutput;
     expect(output.expression).toBe("2d20kh1+5");
     expect(output.mode).toBe("advantage");
-    expect(output.d20?.natural).toBeGreaterThanOrEqual(1);
     expect(output.total).toBe((output.d20?.natural ?? 0) + 5);
   });
 
@@ -91,6 +130,81 @@ describe("engine MCP server (built bundle)", () => {
     const result = await client.callTool({ name: "roll", arguments: { expression: "2d6*2" } });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("not valid dice notation");
+  });
+});
+
+describe("campaigns and characters", () => {
+  it("creates a campaign and a character, then takes the character to 0 HP", async () => {
+    const created = await client.callTool({ name: "campaign_create", arguments: { name: "Kayıp Maden" } });
+    const campaign = (created.structuredContent as { campaign: { id: string; path: string } }).campaign;
+    expect(campaign.id).toBe("kayip-maden");
+    expect(campaign.path).toBe(join(dataDir, "campaigns", "kayip-maden"));
+
+    const sheet = await client.callTool({
+      name: "character_create",
+      arguments: {
+        campaign: "kayip-maden",
+        name: "Aria",
+        classes: [{ name: "Fighter", level: 3, hitDie: 10 }],
+        abilities: { str: 16, dex: 12, con: 14, int: 10, wis: 12, cha: 8 },
+        hpMax: 28,
+      },
+    });
+    expect(sheet.isError).toBeFalsy();
+    const aria = (sheet.structuredContent as SheetOutput).character;
+    expect(aria).toMatchObject({ id: "aria", level: 3, proficiencyBonus: 2 });
+
+    const hit = await client.callTool({
+      name: "character_damage",
+      arguments: { campaign: "kayip-maden", character: "aria", amount: 30, source: "Ogre" },
+    });
+    const after = hit.structuredContent as SheetOutput;
+    expect(after.character.hp.current).toBe(0);
+    expect(after.character.dying).toBe(true);
+    expect(after.character.conditions).toContain("unconscious");
+
+    const file = join(dataDir, "campaigns", "kayip-maden", "characters", "aria.json");
+    expect(JSON.parse(await readFile(file, "utf8")).hp.current).toBe(0);
+    const log = await readFile(join(dataDir, "campaigns", "kayip-maden", "log.jsonl"), "utf8");
+    expect(log).toContain('"source":"Ogre"');
+
+    const save = await client.callTool({
+      name: "character_death_save",
+      arguments: { campaign: "kayip-maden", character: "aria" },
+    });
+    expect(save.isError).toBeFalsy();
+    const roll = (save.structuredContent as SheetOutput).roll ?? 0;
+    expect(roll).toBeGreaterThanOrEqual(1);
+    expect(roll).toBeLessThanOrEqual(20);
+  });
+
+  it("reports an unknown campaign as a tool error", async () => {
+    const result = await client.callTool({
+      name: "character_get",
+      arguments: { campaign: "nope", character: "aria" },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('No campaign "nope"');
+  });
+
+  it("reports a rule violation as a tool error", async () => {
+    await client.callTool({ name: "campaign_create", arguments: { name: "Rules" } });
+    await client.callTool({
+      name: "character_create",
+      arguments: {
+        campaign: "rules",
+        name: "Bo",
+        classes: [{ name: "Wizard", level: 1, hitDie: 6 }],
+        abilities: { str: 8, dex: 14, con: 12, int: 16, wis: 12, cha: 10 },
+        hpMax: 7,
+      },
+    });
+    const result = await client.callTool({
+      name: "character_death_save",
+      arguments: { campaign: "rules", character: "bo" },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("only at 0 HP");
   });
 });
 

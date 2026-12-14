@@ -2,13 +2,13 @@
 
 Working name. An open-source Dungeons & Dragons toolkit (2024 rules, SRD 5.2.1) that runs inside [Claude Code](https://claude.com/claude-code) as a plugin.
 
-**Status:** early development. The dice engine works; characters, combat and the AI Dungeon Master mode come next. See [docs/roadmap.md](docs/roadmap.md).
+**Status:** early development. Dice, campaigns and character sheets work; class data, combat and the AI Dungeon Master mode come next. See [docs/roadmap.md](docs/roadmap.md).
 
 ## What it does today
 
 - `/dnd-tool:roll 1d20+5`: rolls dice with the bundled engine and shows every die. Supports `NdM`, modifiers, keep or drop (`4d6kh3`, `2d20kl1`, `4d6dl1`), `d%`, and advantage or disadvantage (`/dnd-tool:roll 1d20+3 adv Stealth`).
-- Claude can call the same engine on its own whenever a game needs a roll.
-- Results come from `crypto.randomInt` inside the engine, never from the model.
+- Campaigns and character sheets: Claude saves them and applies the 2024 rules for damage, healing, temporary Hit Points, Death Saving Throws, conditions, Exhaustion and Short and Long Rests through the engine's tools. Saves live in the plugin's data folder and survive plugin updates.
+- Dice results and every change to a character come from the engine, never from numbers the model makes up. Each change is also written to the campaign's log.
 
 ## Install (after the first release)
 
@@ -53,16 +53,18 @@ claude plugin validate .
 | --- | --- |
 | `.claude-plugin/marketplace.json` | Makes this repository installable as a plugin marketplace |
 | `plugins/dnd-tool/` | The plugin: command, MCP config and the bundled engine |
-| `src/` | TypeScript source of the engine (MCP server) |
+| `src/` | TypeScript source of the engine (MCP server): `dice/`, `rules/`, `campaign/`, `tools/` |
 | `test/` | Unit tests and an integration test that drives the built engine |
 | `docs/` | Decisions, roadmap and research |
 | `CLAUDE.md` | Instructions for Claude Code when working on this repository |
 
 ## Legal
 
-dnd-tool is an independent, unofficial project. It is not affiliated with, endorsed, sponsored, or approved by Wizards of the Coast. Dungeons & Dragons and D&D are trademarks of Wizards of the Coast LLC.
+dnd-tool is an independent project, compatible with fifth edition (5E). It is not affiliated with or endorsed by Wizards of the Coast.
 
-Rules content bundled with this project will come only from the System Reference Document (SRD 5.1 or SRD 5.2), which Wizards of the Coast publishes under the Creative Commons Attribution 4.0 International license (CC-BY-4.0). The attribution statement will be copied verbatim from the SRD's legal section when that content is added.
+This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+[docs/srd.md](docs/srd.md) records the source file and which SRD section each rule comes from.
 
 ## License
 

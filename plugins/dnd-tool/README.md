@@ -17,10 +17,26 @@ Players need Node.js 20 or later: the engine runs as a local MCP server.
 | Path | Purpose |
 | --- | --- |
 | `.claude-plugin/plugin.json` | Plugin manifest |
-| `.mcp.json` | Starts the bundled engine as the `engine` MCP server |
+| `.mcp.json` | Starts the bundled engine as the `engine` MCP server, with saves in `${CLAUDE_PLUGIN_DATA}` |
 | `server/index.mjs` | The engine, built from `src/` by `npm run build`. Do not edit by hand |
 | `commands/roll.md` | `/dnd-tool:roll <dice> [adv\|dis] [reason]`: dice rolls through the engine |
 
-The engine's tools appear in Claude Code as `mcp__plugin_dnd-tool_engine__<tool>`.
+## Engine tools
+
+They appear in Claude Code as `mcp__plugin_dnd-tool_engine__<tool>`.
+
+| Tool | Purpose |
+| --- | --- |
+| `roll` | Dice rolls |
+| `campaign_create`, `campaign_list` | Campaigns |
+| `character_create`, `character_get`, `character_list`, `character_update` | Character sheets and XP |
+| `character_damage`, `character_heal`, `character_temp_hp` | Hit Points |
+| `character_death_save`, `character_stabilize` | Characters at 0 HP |
+| `character_conditions` | Conditions and Exhaustion |
+| `character_rest` | Short and Long Rests |
 
 Add when needed: `skills/`, `agents/`, `hooks/hooks.json` (commands reference plugin files through `${CLAUDE_PLUGIN_ROOT}`), `output-styles/`.
+
+## Legal
+
+This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.

@@ -17,5 +17,8 @@ __pycache__/
 *.py[cod]
 .venv/
 
+# Downloaded sources: SRD PDF and its extracted text (see docs/srd.md)
+.cache/
+
 # Claude Code local settings
 .claude/settings.local.json

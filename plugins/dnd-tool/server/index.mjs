@@ -5,6 +5,11 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
+// src/index.ts
+import { homedir } from "node:os";
+import { join as join2 } from "node:path";
+import { parseArgs } from "node:util";
+
 // node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
 var __create = Object.create;
 var __defProp2 = Object.defineProperty;
@@ -1276,14 +1281,14 @@ function codePointLength(str) {
   const units = str.length;
   if (!highSurrogate.test(str))
     return units;
-  let count = units;
+  let count2 = units;
   for (let i = 0; i < units - 1; i++) {
     if ((str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320) {
-      count--;
+      count2--;
       i++;
     }
   }
-  return count;
+  return count2;
 }
 function getLengthableOrigin(input2) {
   if (Array.isArray(input2))
@@ -5666,8 +5671,8 @@ function az_default() {
 }
 
 // node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getBelarusianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -8314,8 +8319,8 @@ function hu_default() {
 }
 
 // node_modules/zod/v4/locales/hy.js
-function getArmenianPlural(count, one, many) {
-  return Math.abs(count) === 1 ? one : many;
+function getArmenianPlural(count2, one, many) {
+  return Math.abs(count2) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
   if (!word)
@@ -11053,8 +11058,8 @@ function ro_default() {
 }
 
 // node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getRussianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -13017,9 +13022,9 @@ function compileValidator(schema, parser) {
 function compile(schema, options) {
   try {
     const parser = compileFn(schema);
-    const clone2 = withParser(schema, parser);
-    clone2._zod.bag.validator = compileValidator(schema, parser);
-    return clone2;
+    const clone3 = withParser(schema, parser);
+    clone3._zod.bag.validator = compileValidator(schema, parser);
+    return clone3;
   } catch (err) {
     if (options?.strict)
       throw err;
@@ -13030,7 +13035,7 @@ function withParser(schema, parser) {
   if (isRecursiveSchema(schema)) {
     throw new ZodCompileUnsupportedError("a schema whose subtree contains a reference cycle");
   }
-  const clone2 = clone(schema);
+  const clone3 = clone(schema);
   const liveRun = schema._zod.run;
   const originalRun = liveRun.__originalRun ?? liveRun;
   const wrapped = (payload, ctx) => {
@@ -13050,12 +13055,12 @@ function withParser(schema, parser) {
     return originalRun(payload, ctx);
   };
   wrapped.__originalRun = originalRun;
-  clone2._zod.bag.fallbackRun = originalRun;
-  clone2._zod.bag.validator = parser;
-  clone2._zod.run = wrapped;
+  clone3._zod.bag.fallbackRun = originalRun;
+  clone3._zod.bag.validator = parser;
+  clone3._zod.run = wrapped;
   if (!liveRun.__originalRun)
-    installCompiledUserMethods(clone2, schema, parser);
-  return clone2;
+    installCompiledUserMethods(clone3, schema, parser);
+  return clone3;
 }
 function installCompiledUserMethods(target, source, parser) {
   const targetAny = target;
@@ -28282,15 +28287,15 @@ var require_resolve = /* @__PURE__ */ __commonJSMin(((exports) => {
     return false;
   }
   function countKeys(schema) {
-    let count = 0;
+    let count2 = 0;
     for (const key in schema) {
       if (key === "$ref") return Infinity;
-      count++;
+      count2++;
       if (SIMPLE_INLINED.has(key)) continue;
-      if (typeof schema[key] == "object") (0, util_1.eachItem)(schema[key], (sch) => count += countKeys(sch));
-      if (count === Infinity) return Infinity;
+      if (typeof schema[key] == "object") (0, util_1.eachItem)(schema[key], (sch) => count2 += countKeys(sch));
+      if (count2 === Infinity) return Infinity;
     }
-    return count;
+    return count2;
   }
   function getFullPath(resolver, id = "", normalize) {
     if (normalize !== false) id = normalizeId(id);
@@ -29656,7 +29661,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   }
   function normalize(uri, options) {
     if (typeof uri === "string") uri = normalizeString(uri, options);
-    else if (typeof uri === "object") uri = parse3(serialize(uri, options), options);
+    else if (typeof uri === "object") uri = parse3(serialize2(uri, options), options);
     return uri;
   }
   function resolve(baseURI, relativeURI, options) {
@@ -29673,13 +29678,13 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     const encodedASCIIHost = resolvedHost && resolvedHost.indexOf("%") !== -1 && !new RegExp("\\P{ASCII}", "u").test(resolvedHost);
     if (resolved.error && !encodedASCIIHost) throw new Error(resolved.error);
     schemelessOptions.skipEscape = true;
-    return serialize(resolved, schemelessOptions);
+    return serialize2(resolved, schemelessOptions);
   }
   function resolveComponent(base, relative, options, skipNormalization) {
     const target = {};
     if (!skipNormalization) {
-      base = parse3(serialize(base, options), options);
-      relative = parse3(serialize(relative, options), options);
+      base = parse3(serialize2(base, options), options);
+      relative = parse3(serialize2(relative, options), options);
     }
     options = options || {};
     if (!options.tolerant && relative.scheme) {
@@ -29726,7 +29731,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     const normalizedB = normalizeComparableURI(uriB, options);
     return normalizedA !== void 0 && normalizedB !== void 0 && normalizedA === normalizedB;
   }
-  function serialize(cmpts, opts) {
+  function serialize2(cmpts, opts) {
     const component = {
       host: cmpts.host,
       scheme: cmpts.scheme,
@@ -29937,7 +29942,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   function normalizeStringWithStatus(uri, opts) {
     const { parsed, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme } = parseWithStatus(uri, opts);
     return {
-      normalized: malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? uri : serialize(parsed, opts),
+      normalized: malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? uri : serialize2(parsed, opts),
       malformedAuthorityOrPort,
       malformedPercentEncoding,
       malformedSchemeSpecific,
@@ -29949,7 +29954,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     if (typeof uri !== "string" && typeof uri !== "object") return;
     let value;
     try {
-      value = typeof uri === "string" ? uri : serialize(uri, opts);
+      value = typeof uri === "string" ? uri : serialize2(uri, opts);
     } catch {
       return;
     }
@@ -29962,7 +29967,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     resolve,
     resolveComponent,
     equal,
-    serialize,
+    serialize: serialize2,
     parse: parse3
   };
   module.exports = fastUri;
@@ -31282,8 +31287,8 @@ var require_contains = /* @__PURE__ */ __commonJSMin(((exports) => {
       cxt.result(valid, () => cxt.reset());
       function validateItemsWithCount() {
         const schValid = gen.name("_valid");
-        const count = gen.let("count", 0);
-        validateItems(schValid, () => gen.if(schValid, () => checkLimits(count)));
+        const count2 = gen.let("count", 0);
+        validateItems(schValid, () => gen.if(schValid, () => checkLimits(count2)));
       }
       function validateItems(_valid, block) {
         gen.forRange("i", 0, len, (i) => {
@@ -31296,13 +31301,13 @@ var require_contains = /* @__PURE__ */ __commonJSMin(((exports) => {
           block();
         });
       }
-      function checkLimits(count) {
-        gen.code((0, codegen_1._)`${count}++`);
-        if (max === void 0) gen.if((0, codegen_1._)`${count} >= ${min}`, () => gen.assign(valid, true).break());
+      function checkLimits(count2) {
+        gen.code((0, codegen_1._)`${count2}++`);
+        if (max === void 0) gen.if((0, codegen_1._)`${count2} >= ${min}`, () => gen.assign(valid, true).break());
         else {
-          gen.if((0, codegen_1._)`${count} > ${max}`, () => gen.assign(valid, false).break());
+          gen.if((0, codegen_1._)`${count2} > ${max}`, () => gen.assign(valid, false).break());
           if (min === 1) gen.assign(valid, true);
-          else gen.if((0, codegen_1._)`${count} >= ${min}`, () => gen.assign(valid, true));
+          else gen.if((0, codegen_1._)`${count2} >= ${min}`, () => gen.assign(valid, true));
         }
       }
     }
@@ -33747,7 +33752,7 @@ var AjvJsonSchemaValidator = class {
 var Ajv = import_ajv.Ajv;
 
 // node_modules/@modelcontextprotocol/server/dist/shimsNode.mjs
-import process from "node:process";
+import process2 from "node:process";
 
 // node_modules/@modelcontextprotocol/server/dist/mcp-CmoAeoeF.mjs
 var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
@@ -33870,8 +33875,8 @@ var PerRequestHTTPServerTransport = class {
     if (isResponse) {
       if (this._terminalDelivered) return;
       this._terminalDelivered = true;
-      const errorCode = isJSONRPCErrorResponse(message) ? message.error.code : void 0;
-      const ladderStatus = errorCode !== void 0 && (this._dispatchWindowOpen || errorCode === ProtocolErrorCode.MissingRequiredClientCapability || isNoHandlerResponse(message)) ? LADDER_ERROR_HTTP_STATUS[errorCode] : void 0;
+      const errorCode2 = isJSONRPCErrorResponse(message) ? message.error.code : void 0;
+      const ladderStatus = errorCode2 !== void 0 && (this._dispatchWindowOpen || errorCode2 === ProtocolErrorCode.MissingRequiredClientCapability || isNoHandlerResponse(message)) ? LADDER_ERROR_HTTP_STATUS[errorCode2] : void 0;
       if (ladderStatus !== void 0 && this._sse === void 0) {
         this.settleResponse(Response.json(message, {
           status: ladderStatus,
@@ -34787,23 +34792,23 @@ function discoverAdvertisedCapabilities(capabilities) {
   return { ...capabilities };
 }
 function toolInputElementCount(value, max) {
-  let count = 0;
+  let count2 = 0;
   const stack = [value];
   while (stack.length > 0) {
     const node2 = stack.pop();
     if (node2 === null || typeof node2 !== "object") continue;
     if (Array.isArray(node2)) for (const child of node2) {
-      if (++count > max) return count;
+      if (++count2 > max) return count2;
       if (child !== null && typeof child === "object") stack.push(child);
     }
     else for (const key in node2) {
       if (!Object.prototype.hasOwnProperty.call(node2, key)) continue;
-      if (++count > max) return count;
+      if (++count2 > max) return count2;
       const child = node2[key];
       if (child !== null && typeof child === "object") stack.push(child);
     }
   }
-  return count;
+  return count2;
 }
 function resolveMaxToolInputElements(value) {
   if (value === void 0 || value === Infinity) return void 0;
@@ -35461,7 +35466,7 @@ var StdioServerTransport = class {
   _readBuffer;
   _started = false;
   _closed = false;
-  constructor(_stdin = process.stdin, _stdout = process.stdout, options) {
+  constructor(_stdin = process2.stdin, _stdout = process2.stdout, options) {
     this._stdin = _stdin;
     this._stdout = _stdout;
     this._readBuffer = new ReadBuffer({ maxBufferSize: options?.maxBufferSize });
@@ -35560,6 +35565,427 @@ var StdioServerTransport = class {
 // node_modules/@modelcontextprotocol/server/dist/index.mjs
 var DEFAULT_MAX_REQUEST_BODY_SIZE = 4 * 1024 * 1024;
 
+// src/campaign/store.ts
+import { randomBytes } from "node:crypto";
+import { appendFile, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+// src/rules/abilities.ts
+var ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
+var MIN_ABILITY_SCORE = 1;
+var MAX_ABILITY_SCORE = 30;
+function abilityModifier(score2) {
+  return Math.floor((score2 - 10) / 2);
+}
+function formatModifier(modifier2) {
+  return modifier2 < 0 ? `-${Math.abs(modifier2)}` : `+${modifier2}`;
+}
+
+// src/rules/advancement.ts
+var ADVANCEMENT = [
+  { level: 1, xp: 0, proficiencyBonus: 2 },
+  { level: 2, xp: 300, proficiencyBonus: 2 },
+  { level: 3, xp: 900, proficiencyBonus: 2 },
+  { level: 4, xp: 2700, proficiencyBonus: 2 },
+  { level: 5, xp: 6500, proficiencyBonus: 3 },
+  { level: 6, xp: 14e3, proficiencyBonus: 3 },
+  { level: 7, xp: 23e3, proficiencyBonus: 3 },
+  { level: 8, xp: 34e3, proficiencyBonus: 3 },
+  { level: 9, xp: 48e3, proficiencyBonus: 4 },
+  { level: 10, xp: 64e3, proficiencyBonus: 4 },
+  { level: 11, xp: 85e3, proficiencyBonus: 4 },
+  { level: 12, xp: 1e5, proficiencyBonus: 4 },
+  { level: 13, xp: 12e4, proficiencyBonus: 5 },
+  { level: 14, xp: 14e4, proficiencyBonus: 5 },
+  { level: 15, xp: 165e3, proficiencyBonus: 5 },
+  { level: 16, xp: 195e3, proficiencyBonus: 5 },
+  { level: 17, xp: 225e3, proficiencyBonus: 6 },
+  { level: 18, xp: 265e3, proficiencyBonus: 6 },
+  { level: 19, xp: 305e3, proficiencyBonus: 6 },
+  { level: 20, xp: 355e3, proficiencyBonus: 6 }
+];
+var MAX_LEVEL = 20;
+function proficiencyBonus(level) {
+  const row = ADVANCEMENT[level - 1];
+  if (row === void 0) {
+    throw new RangeError(`Character level must be 1 to ${MAX_LEVEL} (got ${level}).`);
+  }
+  return row.proficiencyBonus;
+}
+function levelForXp(xp) {
+  let level = 1;
+  for (const row of ADVANCEMENT) {
+    if (xp >= row.xp) level = row.level;
+  }
+  return level;
+}
+
+// src/rules/conditions.ts
+var LISTED_CONDITIONS = [
+  "blinded",
+  "charmed",
+  "deafened",
+  "frightened",
+  "grappled",
+  "incapacitated",
+  "invisible",
+  "paralyzed",
+  "petrified",
+  "poisoned",
+  "prone",
+  "restrained",
+  "stunned",
+  "unconscious"
+];
+var MAX_EXHAUSTION = 6;
+function conditionName(condition) {
+  return condition.charAt(0).toUpperCase() + condition.slice(1);
+}
+
+// src/rules/errors.ts
+var RuleError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "RuleError";
+  }
+};
+
+// src/rules/character.ts
+var HIT_DICE = [6, 8, 10, 12];
+var score = external_exports.number().int().min(MIN_ABILITY_SCORE).max(MAX_ABILITY_SCORE);
+var abilityScoresSchema = external_exports.object({
+  str: score,
+  dex: score,
+  con: score,
+  int: score,
+  wis: score,
+  cha: score
+});
+var hitDieSchema = external_exports.union([external_exports.literal(6), external_exports.literal(8), external_exports.literal(10), external_exports.literal(12)]);
+var classEntrySchema = external_exports.object({
+  name: external_exports.string().min(1).max(50),
+  level: external_exports.number().int().min(1).max(MAX_LEVEL),
+  hitDie: hitDieSchema.describe("The class's Hit Point Die size: 6, 8, 10 or 12")
+});
+var count = external_exports.number().int().min(0);
+var characterSchema = external_exports.object({
+  schemaVersion: external_exports.literal(1),
+  id: external_exports.string(),
+  name: external_exports.string().min(1).max(100),
+  edition: external_exports.literal("2024"),
+  species: external_exports.string().max(100).optional(),
+  background: external_exports.string().max(100).optional(),
+  classes: external_exports.array(classEntrySchema).min(1).max(12),
+  abilities: abilityScoresSchema,
+  xp: count,
+  hp: external_exports.object({ max: external_exports.number().int().min(1), current: count, temp: count }),
+  hitDiceSpent: external_exports.object({ d6: count, d8: count, d10: count, d12: count }),
+  conditions: external_exports.array(external_exports.enum(LISTED_CONDITIONS)),
+  exhaustion: external_exports.number().int().min(0).max(MAX_EXHAUSTION),
+  deathSaves: external_exports.object({
+    successes: external_exports.number().int().min(0).max(3),
+    failures: external_exports.number().int().min(0).max(3)
+  }),
+  stable: external_exports.boolean(),
+  dead: external_exports.boolean(),
+  notes: external_exports.string().max(4e3).optional(),
+  createdAt: external_exports.string(),
+  updatedAt: external_exports.string()
+});
+var modifier = external_exports.number().int();
+var characterViewSchema = characterSchema.extend({
+  level: external_exports.number().int(),
+  proficiencyBonus: external_exports.number().int(),
+  modifiers: external_exports.object({
+    str: modifier,
+    dex: modifier,
+    con: modifier,
+    int: modifier,
+    wis: modifier,
+    cha: modifier
+  }),
+  levelForXp: external_exports.number().int().describe("Level the XP total reaches; may be above the current level"),
+  bloodied: external_exports.boolean().describe("Half Hit Points or fewer"),
+  dying: external_exports.boolean().describe("At 0 HP, not Stable and not dead: makes Death Saving Throws"),
+  hitDice: external_exports.array(
+    external_exports.object({
+      die: external_exports.number().int(),
+      total: external_exports.number().int(),
+      spent: external_exports.number().int(),
+      remaining: external_exports.number().int()
+    })
+  )
+});
+function totalLevel(character) {
+  return character.classes.reduce((sum, entry) => sum + entry.level, 0);
+}
+function hitDiceTotals(character) {
+  const totals = { d6: 0, d8: 0, d10: 0, d12: 0 };
+  for (const entry of character.classes) totals[`d${entry.hitDie}`] += entry.level;
+  return totals;
+}
+function isBloodied(character) {
+  return character.hp.current * 2 <= character.hp.max;
+}
+function newCharacter(input2, id, now2) {
+  const level = totalLevel(input2);
+  if (level > MAX_LEVEL) {
+    throw new RuleError(`A character's total level can't exceed ${MAX_LEVEL} (got ${level}).`);
+  }
+  return characterSchema.parse({
+    schemaVersion: 1,
+    id,
+    name: input2.name,
+    edition: "2024",
+    species: input2.species,
+    background: input2.background,
+    classes: input2.classes,
+    abilities: input2.abilities,
+    xp: input2.xp ?? 0,
+    hp: { max: input2.hpMax, current: input2.hpMax, temp: 0 },
+    hitDiceSpent: { d6: 0, d8: 0, d10: 0, d12: 0 },
+    conditions: [],
+    exhaustion: 0,
+    deathSaves: { successes: 0, failures: 0 },
+    stable: false,
+    dead: false,
+    notes: input2.notes,
+    createdAt: now2,
+    updatedAt: now2
+  });
+}
+function viewCharacter(character) {
+  const level = totalLevel(character);
+  const modifiers = Object.fromEntries(
+    ABILITIES.map((ability) => [ability, abilityModifier(character.abilities[ability])])
+  );
+  const totals = hitDiceTotals(character);
+  const hitDice = HIT_DICE.filter((die) => totals[`d${die}`] > 0).map((die) => {
+    const total = totals[`d${die}`];
+    const spent = Math.min(total, character.hitDiceSpent[`d${die}`]);
+    return { die, total, spent, remaining: total - spent };
+  });
+  return {
+    ...character,
+    level,
+    proficiencyBonus: proficiencyBonus(Math.min(level, MAX_LEVEL)),
+    modifiers,
+    levelForXp: levelForXp(character.xp),
+    bloodied: !character.dead && isBloodied(character),
+    dying: character.hp.current === 0 && !character.stable && !character.dead,
+    hitDice
+  };
+}
+function hpSummary(character) {
+  const temp = character.hp.temp > 0 ? ` + ${character.hp.temp} temporary` : "";
+  return `${character.hp.current}/${character.hp.max} HP${temp}`;
+}
+
+// src/campaign/slug.ts
+var ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+function slugify2(name) {
+  const ascii = name.replace(/ı/g, "i").replace(/İ/g, "i").normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
+  const slug = ascii.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/g, "");
+  return slug === "" ? "untitled" : slug;
+}
+
+// src/campaign/store.ts
+var NotFoundError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "NotFoundError";
+  }
+};
+var StoreError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "StoreError";
+  }
+};
+var campaignSchema = external_exports.object({
+  schemaVersion: external_exports.literal(1),
+  id: external_exports.string(),
+  name: external_exports.string().min(1).max(100),
+  description: external_exports.string().max(2e3).optional(),
+  edition: external_exports.literal("2024"),
+  createdAt: external_exports.string(),
+  updatedAt: external_exports.string()
+});
+function errorCode(error62) {
+  return error62 instanceof Error && "code" in error62 ? String(error62.code) : void 0;
+}
+function assertId(id, what) {
+  if (!ID_PATTERN.test(id)) {
+    throw new StoreError(`"${id}" is not a valid ${what} id (lowercase letters, digits and dashes).`);
+  }
+}
+async function readJson(file2, schema, missing) {
+  let text;
+  try {
+    text = await readFile(file2, "utf8");
+  } catch (error62) {
+    if (errorCode(error62) === "ENOENT") throw new NotFoundError(missing);
+    throw error62;
+  }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new StoreError(`${file2} is not valid JSON.`);
+  }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    throw new StoreError(`${file2} does not match the expected format: ${parsed.error.message}`);
+  }
+  return parsed.data;
+}
+function serialize(data) {
+  return `${JSON.stringify(data, null, 2)}
+`;
+}
+async function writeJsonAtomic(file2, data) {
+  const temporary = `${file2}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  await writeFile(temporary, serialize(data), "utf8");
+  await rename(temporary, file2);
+}
+function now() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+var CampaignStore = class {
+  constructor(dataDir) {
+    this.dataDir = dataDir;
+  }
+  dataDir;
+  campaignPath(id) {
+    assertId(id, "campaign");
+    return join(this.dataDir, "campaigns", id);
+  }
+  characterFile(campaignId2, characterId2) {
+    assertId(characterId2, "character");
+    return join(this.campaignPath(campaignId2), "characters", `${characterId2}.json`);
+  }
+  async createCampaign(input2) {
+    const parent = join(this.dataDir, "campaigns");
+    await mkdir(parent, { recursive: true });
+    const base = slugify2(input2.name);
+    for (let attempt = 1; attempt < 1e3; attempt++) {
+      const id = attempt === 1 ? base : `${base}-${attempt}`;
+      try {
+        await mkdir(join(parent, id));
+      } catch (error62) {
+        if (errorCode(error62) === "EEXIST") continue;
+        throw error62;
+      }
+      const at = now();
+      const campaign = campaignSchema.parse({
+        schemaVersion: 1,
+        id,
+        name: input2.name,
+        description: input2.description,
+        edition: "2024",
+        createdAt: at,
+        updatedAt: at
+      });
+      await mkdir(join(parent, id, "characters"));
+      await writeJsonAtomic(join(parent, id, "campaign.json"), campaign);
+      return campaign;
+    }
+    throw new StoreError(`Too many campaigns are named like "${input2.name}".`);
+  }
+  async getCampaign(id) {
+    return readJson(
+      join(this.campaignPath(id), "campaign.json"),
+      campaignSchema,
+      `No campaign "${id}". Use campaign_list to see the campaigns.`
+    );
+  }
+  async listCampaigns() {
+    let entries;
+    try {
+      entries = await readdir(join(this.dataDir, "campaigns"), { withFileTypes: true });
+    } catch (error62) {
+      if (errorCode(error62) === "ENOENT") return [];
+      throw error62;
+    }
+    const campaigns = [];
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !ID_PATTERN.test(entry.name)) continue;
+      try {
+        campaigns.push(await this.getCampaign(entry.name));
+      } catch (error62) {
+        if (error62 instanceof NotFoundError || error62 instanceof StoreError) continue;
+        throw error62;
+      }
+    }
+    return campaigns.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+  async touchCampaign(id) {
+    const campaign = await this.getCampaign(id);
+    await writeJsonAtomic(join(this.campaignPath(id), "campaign.json"), {
+      ...campaign,
+      updatedAt: now()
+    });
+  }
+  /** Creates a character with a new id based on its name; `build` receives the id. */
+  async createCharacter(campaignId2, name, build2) {
+    await this.getCampaign(campaignId2);
+    const folder = join(this.campaignPath(campaignId2), "characters");
+    await mkdir(folder, { recursive: true });
+    const base = slugify2(name);
+    for (let attempt = 1; attempt < 1e3; attempt++) {
+      const id = attempt === 1 ? base : `${base}-${attempt}`;
+      const character = characterSchema.parse(build2(id, now()));
+      try {
+        await writeFile(join(folder, `${id}.json`), serialize(character), { encoding: "utf8", flag: "wx" });
+      } catch (error62) {
+        if (errorCode(error62) === "EEXIST") continue;
+        throw error62;
+      }
+      await this.touchCampaign(campaignId2);
+      return character;
+    }
+    throw new StoreError(`Too many characters are named like "${name}".`);
+  }
+  async getCharacter(campaignId2, characterId2) {
+    await this.getCampaign(campaignId2);
+    return readJson(
+      this.characterFile(campaignId2, characterId2),
+      characterSchema,
+      `No character "${characterId2}" in campaign "${campaignId2}". Use character_list to see the characters.`
+    );
+  }
+  async saveCharacter(campaignId2, character) {
+    const saved = characterSchema.parse({ ...character, updatedAt: now() });
+    await writeJsonAtomic(this.characterFile(campaignId2, saved.id), saved);
+    await this.touchCampaign(campaignId2);
+    return saved;
+  }
+  async listCharacters(campaignId2) {
+    await this.getCampaign(campaignId2);
+    const folder = join(this.campaignPath(campaignId2), "characters");
+    let names;
+    try {
+      names = await readdir(folder);
+    } catch (error62) {
+      if (errorCode(error62) === "ENOENT") return [];
+      throw error62;
+    }
+    const characters = [];
+    for (const file2 of names) {
+      const id = file2.endsWith(".json") ? file2.slice(0, -".json".length) : "";
+      if (!ID_PATTERN.test(id)) continue;
+      characters.push(await this.getCharacter(campaignId2, id));
+    }
+    return characters.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  }
+  /** Appends one JSON line to the campaign's log, for example every HP change. */
+  async appendLog(campaignId2, entry) {
+    const line = JSON.stringify({ at: now(), ...entry });
+    await appendFile(join(this.campaignPath(campaignId2), "log.jsonl"), `${line}
+`, "utf8");
+  }
+};
+
 // src/dice/notation.ts
 var LIMITS = {
   maxExpressionLength: 200,
@@ -35620,21 +36046,21 @@ function parseTerm(part, input2) {
     );
   }
   const [, countText = "", sidesText = "", keepText, keepCountText = ""] = match;
-  const count = countText === "" ? 1 : toInt(countText, "The number of dice");
+  const count2 = countText === "" ? 1 : toInt(countText, "The number of dice");
   const sides = sidesText === "%" ? 100 : toInt(sidesText, "The number of sides");
-  if (count < 1 || count > LIMITS.maxDicePerTerm) {
+  if (count2 < 1 || count2 > LIMITS.maxDicePerTerm) {
     throw new DiceNotationError(
-      `Roll between 1 and ${LIMITS.maxDicePerTerm} dice per term (got ${count}).`
+      `Roll between 1 and ${LIMITS.maxDicePerTerm} dice per term (got ${count2}).`
     );
   }
   if (sides < 2 || sides > LIMITS.maxSides) {
     throw new DiceNotationError(`Dice need between 2 and ${LIMITS.maxSides} sides (got ${sides}).`);
   }
-  const term = { kind: "dice", sign: sign2, count, sides };
+  const term = { kind: "dice", sign: sign2, count: count2, sides };
   if (keepText !== void 0) {
     const mode = keepText === "k" ? "kh" : keepText;
     const keepCount = keepCountText === "" ? 1 : toInt(keepCountText, "The keep or drop count");
-    const valid = mode === "kh" || mode === "kl" ? keepCount >= 1 && keepCount <= count : keepCount >= 1 && keepCount < count;
+    const valid = mode === "kh" || mode === "kl" ? keepCount >= 1 && keepCount <= count2 : keepCount >= 1 && keepCount < count2;
     if (!valid) {
       throw new DiceNotationError(
         `"${body}" must keep at least one die and cannot keep or drop more dice than it rolls.`
@@ -35694,7 +36120,7 @@ function rollTerms(terms, mode, roller = cryptoRoller) {
       displays.push(String(term.value));
       continue;
     }
-    const rolls = Array.from({ length: term.count }, () => checkedRoll(roller, term.sides));
+    const rolls = Array.from({ length: term.count }, () => rollDie(roller, term.sides));
     const keep = keptIndices(rolls, term);
     const kept = rolls.filter((_, index) => keep.has(index));
     const dropped = rolls.filter((_, index) => !keep.has(index));
@@ -35729,7 +36155,7 @@ function rollTerms(terms, mode, roller = cryptoRoller) {
   if (d20 !== void 0) rollResult.d20 = d20;
   return rollResult;
 }
-function checkedRoll(roller, sides) {
+function rollDie(roller, sides) {
   const value = roller(sides);
   if (!Number.isInteger(value) || value < 1 || value > sides) {
     throw new Error(`The die roller returned ${value} for a d${sides}.`);
@@ -35742,16 +36168,16 @@ function keptIndices(rolls, term) {
   const face = (index) => rolls[index] ?? 0;
   const highFirst = [...indices].sort((a, b) => face(b) - face(a) || a - b);
   const lowFirst = [...indices].sort((a, b) => face(a) - face(b) || a - b);
-  const { mode, count } = term.keep;
+  const { mode, count: count2 } = term.keep;
   switch (mode) {
     case "kh":
-      return new Set(highFirst.slice(0, count));
+      return new Set(highFirst.slice(0, count2));
     case "kl":
-      return new Set(lowFirst.slice(0, count));
+      return new Set(lowFirst.slice(0, count2));
     case "dh":
-      return new Set(lowFirst.slice(0, rolls.length - count));
+      return new Set(lowFirst.slice(0, rolls.length - count2));
     case "dl":
-      return new Set(highFirst.slice(0, rolls.length - count));
+      return new Set(highFirst.slice(0, rolls.length - count2));
   }
 }
 function decidingD20(results) {
@@ -35765,8 +36191,784 @@ function decidingD20(results) {
   return { natural, isNatural20: natural === 20, isNatural1: natural === 1 };
 }
 
-// src/server.ts
-var SERVER_VERSION = "0.1.0";
+// src/tools/results.ts
+function textBlock(text) {
+  return { type: "text", text };
+}
+function toolError(error62) {
+  if (error62 instanceof RuleError || error62 instanceof NotFoundError || error62 instanceof StoreError || error62 instanceof DiceNotationError) {
+    return { content: [textBlock(error62.message)], isError: true };
+  }
+  throw error62;
+}
+
+// src/tools/campaign.ts
+var campaignOutput = campaignSchema.extend({
+  path: external_exports.string().describe("Folder that holds this campaign's saves")
+});
+function registerCampaignTools(server, store) {
+  const withPath = (campaign) => ({ ...campaign, path: store.campaignPath(campaign.id) });
+  server.registerTool(
+    "campaign_create",
+    {
+      title: "Create a campaign",
+      description: "Create a new campaign that holds characters and game state. Returns the campaign id that every character tool needs, and the folder where it is saved.",
+      inputSchema: external_exports.object({
+        name: external_exports.string().min(1).max(100).describe("Campaign name, in any language"),
+        description: external_exports.string().max(2e3).optional()
+      }),
+      outputSchema: external_exports.object({ campaign: campaignOutput })
+    },
+    async ({ name, description }) => {
+      try {
+        const campaign = withPath(await store.createCampaign({ name, description }));
+        return {
+          content: [
+            textBlock(`Created campaign "${campaign.name}" (id: ${campaign.id}) in ${campaign.path}.`)
+          ],
+          structuredContent: { campaign }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "campaign_list",
+    {
+      title: "List campaigns",
+      description: "List saved campaigns, most recently played first, with their ids.",
+      inputSchema: external_exports.object({}),
+      outputSchema: external_exports.object({ dataDir: external_exports.string(), campaigns: external_exports.array(campaignOutput) }),
+      annotations: { readOnlyHint: true, openWorldHint: false }
+    },
+    async () => {
+      try {
+        const campaigns = (await store.listCampaigns()).map(withPath);
+        const text = campaigns.length === 0 ? `No campaigns yet. Saves go to ${store.dataDir}.` : campaigns.map((campaign) => `${campaign.id}: ${campaign.name}`).join("\n");
+        return {
+          content: [textBlock(text)],
+          structuredContent: { dataDir: store.dataDir, campaigns }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+}
+
+// src/rules/hitpoints.ts
+function assertAlive(character) {
+  if (character.dead) {
+    throw new RuleError(
+      `${character.name} is dead. Only magic that returns the dead to life can change that.`
+    );
+  }
+}
+function assertAmount(amount2, what) {
+  if (!Number.isInteger(amount2) || amount2 < 0) {
+    throw new RuleError(`${what} must be a whole number of 0 or more (got ${amount2}).`);
+  }
+}
+function clone2(character) {
+  return structuredClone(character);
+}
+function resetDeathSaves(character) {
+  character.deathSaves = { successes: 0, failures: 0 };
+}
+function addUnconscious(character) {
+  if (!character.conditions.includes("unconscious")) character.conditions.push("unconscious");
+}
+function removeUnconscious(character) {
+  character.conditions = character.conditions.filter((condition) => condition !== "unconscious");
+}
+function applyDamage(character, amount2, options = {}) {
+  assertAlive(character);
+  assertAmount(amount2, "Damage");
+  const next = clone2(character);
+  const events = [];
+  if (options.immunity) {
+    events.push(`Immune: no damage taken (${hpSummary(next)}).`);
+    return { character: next, events };
+  }
+  let damage = amount2;
+  if (options.resistance) {
+    const halved = Math.floor(damage / 2);
+    events.push(`Resistance halves ${damage} damage to ${halved}.`);
+    damage = halved;
+  }
+  if (options.vulnerability) {
+    const doubled = damage * 2;
+    events.push(`Vulnerability doubles ${damage} damage to ${doubled}.`);
+    damage = doubled;
+  }
+  const absorbed = Math.min(next.hp.temp, damage);
+  if (absorbed > 0) {
+    next.hp.temp -= absorbed;
+    events.push(`Temporary Hit Points absorb ${absorbed} damage.`);
+  }
+  const remaining = damage - absorbed;
+  if (remaining === 0) {
+    events.push(`No damage reaches Hit Points (${hpSummary(next)}).`);
+    return { character: next, events };
+  }
+  if (next.hp.current === 0) {
+    next.stable = false;
+    if (remaining >= next.hp.max) {
+      next.dead = true;
+      events.push(
+        `Takes ${remaining} damage at 0 HP, at least the Hit Point maximum (${next.hp.max}): ${next.name} dies.`
+      );
+      return { character: next, events };
+    }
+    const failures = options.critical ? 2 : 1;
+    next.deathSaves.failures = Math.min(3, next.deathSaves.failures + failures);
+    events.push(
+      `Takes damage at 0 HP: ${failures} Death Saving Throw failure${failures > 1 ? "s" : ""} (${next.deathSaves.failures}/3).`
+    );
+    if (next.deathSaves.failures >= 3) {
+      next.dead = true;
+      events.push(`Third failure: ${next.name} dies.`);
+    }
+    return { character: next, events };
+  }
+  const before = next.hp.current;
+  const wasBloodied = isBloodied(next);
+  if (remaining < before) {
+    next.hp.current = before - remaining;
+    events.push(`Loses ${remaining} Hit Points (${hpSummary(next)}).`);
+    if (!wasBloodied && isBloodied(next)) events.push(`${next.name} is Bloodied (half HP or fewer).`);
+    return { character: next, events };
+  }
+  const leftover = remaining - before;
+  next.hp.current = 0;
+  if (leftover >= next.hp.max) {
+    next.dead = true;
+    events.push(
+      `Drops to 0 HP with ${leftover} damage left over, at least the Hit Point maximum (${next.hp.max}): instant death from massive damage.`
+    );
+    return { character: next, events };
+  }
+  addUnconscious(next);
+  resetDeathSaves(next);
+  next.stable = false;
+  events.push(
+    `Drops to 0 HP: Unconscious, and makes a Death Saving Throw at the start of each of its turns.`
+  );
+  return { character: next, events };
+}
+function heal(character, amount2) {
+  assertAlive(character);
+  assertAmount(amount2, "Healing");
+  const next = clone2(character);
+  const before = next.hp.current;
+  const wasBloodied = isBloodied(next);
+  next.hp.current = Math.min(next.hp.max, before + amount2);
+  const gained = next.hp.current - before;
+  const events = [`Regains ${gained} Hit Points (${hpSummary(next)}).`];
+  if (gained < amount2) events.push(`${amount2 - gained} healing is lost above the Hit Point maximum.`);
+  if (before === 0 && gained > 0) {
+    removeUnconscious(next);
+    resetDeathSaves(next);
+    next.stable = false;
+    events.push(`Back above 0 HP: no longer Unconscious, and Death Saving Throws reset.`);
+  } else if (wasBloodied && !isBloodied(next)) {
+    events.push(`${next.name} is no longer Bloodied.`);
+  }
+  return { character: next, events };
+}
+function gainTemporaryHitPoints(character, amount2, replace = false) {
+  assertAlive(character);
+  assertAmount(amount2, "Temporary Hit Points");
+  const next = clone2(character);
+  const had = next.hp.temp;
+  const events = [];
+  if (replace || amount2 > had) {
+    next.hp.temp = amount2;
+    events.push(`Temporary Hit Points set to ${amount2} (had ${had}).`);
+  } else {
+    events.push(`Keeps ${had} temporary Hit Points: they don't stack, and ${amount2} is not more.`);
+  }
+  if (next.hp.current === 0) {
+    events.push(`Temporary Hit Points don't restore consciousness at 0 HP; only healing does.`);
+  }
+  return { character: next, events };
+}
+function deathSavingThrow(character, roller) {
+  assertAlive(character);
+  if (character.hp.current > 0) {
+    throw new RuleError(
+      `${character.name} has ${character.hp.current} HP; Death Saving Throws are made only at 0 HP.`
+    );
+  }
+  if (character.stable) {
+    throw new RuleError(`${character.name} is Stable and doesn't make Death Saving Throws.`);
+  }
+  const roll2 = rollDie(roller, 20);
+  const next = clone2(character);
+  const events = [];
+  if (roll2 === 20) {
+    next.hp.current = 1;
+    removeUnconscious(next);
+    resetDeathSaves(next);
+    events.push(`Death Saving Throw: natural 20. ${next.name} regains 1 Hit Point and is conscious.`);
+    return { character: next, events, roll: roll2 };
+  }
+  if (roll2 === 1) {
+    next.deathSaves.failures = Math.min(3, next.deathSaves.failures + 2);
+    events.push(`Death Saving Throw: natural 1, two failures.`);
+  } else if (roll2 >= 10) {
+    next.deathSaves.successes = Math.min(3, next.deathSaves.successes + 1);
+    events.push(`Death Saving Throw: ${roll2}, a success.`);
+  } else {
+    next.deathSaves.failures = Math.min(3, next.deathSaves.failures + 1);
+    events.push(`Death Saving Throw: ${roll2}, a failure.`);
+  }
+  if (next.deathSaves.failures >= 3) {
+    next.dead = true;
+    events.push(`Third failure: ${next.name} dies.`);
+  } else if (next.deathSaves.successes >= 3) {
+    next.stable = true;
+    resetDeathSaves(next);
+    events.push(`Third success: ${next.name} is Stable, still Unconscious at 0 HP.`);
+  } else {
+    events.push(
+      `Death Saving Throws so far: ${next.deathSaves.successes} successes, ${next.deathSaves.failures} failures.`
+    );
+  }
+  return { character: next, events, roll: roll2 };
+}
+function stabilize(character) {
+  assertAlive(character);
+  if (character.hp.current > 0) {
+    throw new RuleError(`${character.name} has ${character.hp.current} HP; only a creature at 0 HP can be stabilized.`);
+  }
+  const next = clone2(character);
+  if (next.stable) {
+    return { character: next, events: [`${next.name} is already Stable.`] };
+  }
+  next.stable = true;
+  resetDeathSaves(next);
+  return {
+    character: next,
+    events: [
+      `${next.name} is Stable: no more Death Saving Throws, still Unconscious. A Stable creature that isn't healed regains 1 Hit Point after 1d4 hours.`
+    ]
+  };
+}
+
+// src/rules/rest.ts
+function assertCanRest(character, rest) {
+  assertAlive(character);
+  if (character.hp.current < 1) {
+    throw new RuleError(`To start a ${rest}, ${character.name} needs at least 1 Hit Point.`);
+  }
+}
+function shortRest(character, hitDice, roller, die) {
+  assertCanRest(character, "Short Rest");
+  if (!Number.isInteger(hitDice) || hitDice < 0) {
+    throw new RuleError(`The number of Hit Point Dice to spend must be 0 or more (got ${hitDice}).`);
+  }
+  const next = structuredClone(character);
+  const totals = hitDiceTotals(next);
+  const conModifier = abilityModifier(next.abilities.con);
+  const order = die === void 0 ? [...HIT_DICE].reverse() : [die];
+  const rolls = [];
+  const events = [];
+  for (let spent = 0; spent < hitDice; spent++) {
+    if (next.hp.current >= next.hp.max) {
+      events.push(`Hit Points are full, so no more Hit Point Dice are spent.`);
+      break;
+    }
+    const size = order.find((d) => totals[`d${d}`] - next.hitDiceSpent[`d${d}`] > 0);
+    if (size === void 0) {
+      events.push(die === void 0 ? `No Hit Point Dice left to spend.` : `No d${die} Hit Point Dice left to spend.`);
+      break;
+    }
+    const roll2 = rollDie(roller, size);
+    const total = Math.max(1, roll2 + conModifier);
+    const before = next.hp.current;
+    next.hp.current = Math.min(next.hp.max, before + total);
+    next.hitDiceSpent[`d${size}`] += 1;
+    const regained = next.hp.current - before;
+    rolls.push({ die: size, roll: roll2, conModifier, total, regained });
+    events.push(
+      `Spends a d${size} Hit Point Die: ${roll2} ${formatModifier(conModifier)} = ${total}, regains ${regained} (${hpSummary(next)}).`
+    );
+  }
+  if (hitDice === 0) events.push(`Short Rest finished without spending Hit Point Dice.`);
+  return { character: next, events, rolls };
+}
+function longRest(character) {
+  assertCanRest(character, "Long Rest");
+  const next = structuredClone(character);
+  const events = [];
+  if (next.hp.temp > 0) {
+    events.push(`${next.hp.temp} temporary Hit Points end.`);
+    next.hp.temp = 0;
+  }
+  const regained = next.hp.max - next.hp.current;
+  next.hp.current = next.hp.max;
+  events.push(`Regains ${regained} Hit Points (${hpSummary(next)}).`);
+  const spentDice = Object.values(next.hitDiceSpent).reduce((sum, value) => sum + value, 0);
+  if (spentDice > 0) {
+    next.hitDiceSpent = { d6: 0, d8: 0, d10: 0, d12: 0 };
+    events.push(`Regains ${spentDice} spent Hit Point Dice.`);
+  }
+  if (next.exhaustion > 0) {
+    next.exhaustion -= 1;
+    events.push(
+      next.exhaustion === 0 ? `Exhaustion ends.` : `Exhaustion drops to level ${next.exhaustion}.`
+    );
+  }
+  return { character: next, events };
+}
+
+// src/rules/status.ts
+function changeConditions(character, change) {
+  assertAlive(character);
+  const next = structuredClone(character);
+  const events = [];
+  for (const condition of new Set(change.remove ?? [])) {
+    if (next.conditions.includes(condition)) {
+      next.conditions = next.conditions.filter((existing) => existing !== condition);
+      events.push(`No longer ${conditionName(condition)}.`);
+    }
+  }
+  for (const condition of new Set(change.add ?? [])) {
+    if (next.conditions.includes(condition)) {
+      events.push(`Already ${conditionName(condition)}.`);
+    } else {
+      next.conditions.push(condition);
+      events.push(`Now ${conditionName(condition)}.`);
+    }
+  }
+  const delta = change.exhaustionChange ?? 0;
+  if (delta !== 0) {
+    const level = Math.min(MAX_EXHAUSTION, Math.max(0, next.exhaustion + delta));
+    next.exhaustion = level;
+    if (level >= MAX_EXHAUSTION) {
+      next.dead = true;
+      events.push(`Exhaustion level ${MAX_EXHAUSTION}: ${next.name} dies.`);
+    } else if (level === 0) {
+      events.push(`Exhaustion ends.`);
+    } else {
+      events.push(
+        `Exhaustion level ${level}: D20 Tests -${2 * level}, Speed -${5 * level} feet.`
+      );
+    }
+  }
+  if (events.length === 0) events.push(`No change.`);
+  return { character: next, events };
+}
+
+// src/rules/update.ts
+function updateCharacter(character, update) {
+  const next = structuredClone(character);
+  const events = [];
+  if (update.name !== void 0 && update.name !== next.name) {
+    events.push(`Renamed from ${next.name} to ${update.name}.`);
+    next.name = update.name;
+  }
+  if (update.notes !== void 0) {
+    next.notes = update.notes;
+    events.push(`Notes updated.`);
+  }
+  if (update.addXp !== void 0 && update.addXp > 0) {
+    next.xp += update.addXp;
+    events.push(`Gains ${update.addXp} XP (total ${next.xp}).`);
+    const reachable = levelForXp(next.xp);
+    if (reachable > totalLevel(next)) {
+      events.push(`Has enough XP for level ${reachable}; leveling up is not automated yet.`);
+    }
+  }
+  if (update.hpMax !== void 0 && update.hpMax !== next.hp.max) {
+    next.hp.max = update.hpMax;
+    next.hp.current = Math.min(next.hp.current, update.hpMax);
+    events.push(`Hit Point maximum set to ${update.hpMax} (${hpSummary(next)}).`);
+  }
+  if (events.length === 0) events.push(`No change.`);
+  return { character: next, events };
+}
+
+// src/tools/character.ts
+var campaignId = external_exports.string().describe("Campaign id from campaign_list or campaign_create");
+var characterId = external_exports.string().describe("Character id from character_list or character_create");
+var amount = external_exports.number().int().min(0).max(1e4);
+var outcomeOutput = external_exports.object({ character: characterViewSchema, events: external_exports.array(external_exports.string()) });
+var hitDieRollOutput = external_exports.object({
+  die: external_exports.number().int(),
+  roll: external_exports.number().int(),
+  conModifier: external_exports.number().int(),
+  total: external_exports.number().int(),
+  regained: external_exports.number().int()
+});
+var changes = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+var reads = { readOnlyHint: true, openWorldHint: false };
+function headline(view) {
+  const classes = view.classes.map((entry) => `${entry.name} ${entry.level}`).join(" / ");
+  let state = hpSummary(view);
+  if (view.dead) state = "dead";
+  else if (view.dying) state = "dying at 0 HP";
+  else if (view.hp.current === 0) state = "Stable at 0 HP";
+  return `${view.name} (${classes}): ${state}`;
+}
+function outcomeResult(character, events) {
+  const view = viewCharacter(character);
+  return {
+    content: [textBlock([headline(view), ...events].join("\n"))],
+    structuredContent: { character: view, events }
+  };
+}
+function registerCharacterTools(server, store, roller) {
+  async function commit(tool, campaign, id, apply, details = {}) {
+    const current = await store.getCharacter(campaign, id);
+    const outcome = apply(current);
+    const saved = await store.saveCharacter(campaign, outcome.character);
+    await store.appendLog(campaign, { tool, character: id, ...details, events: outcome.events });
+    return { character: saved, events: outcome.events };
+  }
+  server.registerTool(
+    "character_create",
+    {
+      title: "Create a character",
+      description: "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). Give each class with its level and Hit Point Die, the six ability scores and the Hit Point maximum. Returns the sheet with level, modifiers, Proficiency Bonus and Hit Point Dice.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        name: external_exports.string().min(1).max(100),
+        classes: external_exports.array(classEntrySchema).min(1).max(12).describe("Class levels, for example [{ name: 'Fighter', level: 3, hitDie: 10 }]"),
+        abilities: abilityScoresSchema.describe("Final ability scores, 1 to 30"),
+        hpMax: external_exports.number().int().min(1).max(999).describe("Hit Point maximum"),
+        species: external_exports.string().max(100).optional(),
+        background: external_exports.string().max(100).optional(),
+        xp: external_exports.number().int().min(0).optional(),
+        notes: external_exports.string().max(4e3).optional()
+      }),
+      outputSchema: external_exports.object({ character: characterViewSchema }),
+      annotations: changes
+    },
+    async (input2) => {
+      try {
+        const character = await store.createCharacter(
+          input2.campaign,
+          input2.name,
+          (id, at) => newCharacter(
+            {
+              name: input2.name,
+              classes: input2.classes,
+              abilities: input2.abilities,
+              hpMax: input2.hpMax,
+              species: input2.species,
+              background: input2.background,
+              xp: input2.xp,
+              notes: input2.notes
+            },
+            id,
+            at
+          )
+        );
+        await store.appendLog(input2.campaign, { tool: "character_create", character: character.id });
+        const view = viewCharacter(character);
+        return {
+          content: [textBlock(`Created ${headline(view)}, id ${view.id}.`)],
+          structuredContent: { character: view }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_get",
+    {
+      title: "Read a character sheet",
+      description: "Read a character sheet with derived values: level, ability modifiers, Proficiency Bonus, Bloodied, dying, Hit Point Dice and the level the XP reaches.",
+      inputSchema: external_exports.object({ campaign: campaignId, character: characterId }),
+      outputSchema: external_exports.object({ character: characterViewSchema }),
+      annotations: reads
+    },
+    async ({ campaign, character }) => {
+      try {
+        const view = viewCharacter(await store.getCharacter(campaign, character));
+        return { content: [textBlock(headline(view))], structuredContent: { character: view } };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_list",
+    {
+      title: "List characters",
+      description: "List the characters in a campaign with their ids, levels and Hit Points.",
+      inputSchema: external_exports.object({ campaign: campaignId }),
+      outputSchema: external_exports.object({
+        campaign: external_exports.string(),
+        characters: external_exports.array(
+          external_exports.object({
+            id: external_exports.string(),
+            name: external_exports.string(),
+            level: external_exports.number().int(),
+            classes: external_exports.string(),
+            hp: external_exports.object({ max: external_exports.number().int(), current: external_exports.number().int(), temp: external_exports.number().int() }),
+            dying: external_exports.boolean(),
+            dead: external_exports.boolean()
+          })
+        )
+      }),
+      annotations: reads
+    },
+    async ({ campaign }) => {
+      try {
+        const views = (await store.listCharacters(campaign)).map(viewCharacter);
+        const characters = views.map((view) => ({
+          id: view.id,
+          name: view.name,
+          level: view.level,
+          classes: view.classes.map((entry) => `${entry.name} ${entry.level}`).join(" / "),
+          hp: view.hp,
+          dying: view.dying,
+          dead: view.dead
+        }));
+        const text = views.length === 0 ? `No characters in ${campaign} yet.` : views.map((view) => `${view.id}: ${headline(view)}`).join("\n");
+        return { content: [textBlock(text)], structuredContent: { campaign, characters } };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_damage",
+    {
+      title: "Damage a character",
+      description: "Apply damage to a character with the 2024 rules: Immunity, then Resistance (halved, round down), then Vulnerability (doubled); temporary Hit Points first; dropping to 0 HP and Unconscious; instant death from massive damage; Death Saving Throw failures for damage taken at 0 HP. Roll the damage with the roll tool first and pass the total after bonuses and penalties.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        amount: amount.describe("Damage total after bonuses and penalties"),
+        critical: external_exports.boolean().optional().describe("The damage comes from a Critical Hit"),
+        resistance: external_exports.boolean().optional(),
+        vulnerability: external_exports.boolean().optional(),
+        immunity: external_exports.boolean().optional(),
+        source: external_exports.string().max(200).optional().describe("For the log, for example 'Goblin scimitar'")
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes
+    },
+    async ({ campaign, character, amount: damage, critical, resistance, vulnerability, immunity, source }) => {
+      try {
+        const outcome = await commit(
+          "character_damage",
+          campaign,
+          character,
+          (sheet) => applyDamage(sheet, damage, { critical, resistance, vulnerability, immunity }),
+          { amount: damage, source }
+        );
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_heal",
+    {
+      title: "Heal a character",
+      description: "Restore Hit Points, never above the maximum. Healing a character at 0 HP ends Unconscious and resets Death Saving Throws. The dead cannot be healed.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        amount: amount.describe("Hit Points restored, rolled with the roll tool when dice are involved"),
+        source: external_exports.string().max(200).optional()
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes
+    },
+    async ({ campaign, character, amount: healing, source }) => {
+      try {
+        const outcome = await commit("character_heal", campaign, character, (sheet) => heal(sheet, healing), {
+          amount: healing,
+          source
+        });
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_temp_hp",
+    {
+      title: "Give temporary Hit Points",
+      description: "Give temporary Hit Points. They don't stack: the higher value is kept unless replace is true. They don't wake a character at 0 HP.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        amount,
+        replace: external_exports.boolean().optional().describe("Take the new value even if it is lower"),
+        source: external_exports.string().max(200).optional()
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes
+    },
+    async ({ campaign, character, amount: temp, replace, source }) => {
+      try {
+        const outcome = await commit(
+          "character_temp_hp",
+          campaign,
+          character,
+          (sheet) => gainTemporaryHitPoints(sheet, temp, replace ?? false),
+          { amount: temp, source }
+        );
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_conditions",
+    {
+      title: "Change conditions",
+      description: "Add or remove conditions (Blinded, Charmed, Deafened, Frightened, Grappled, Incapacitated, Invisible, Paralyzed, Petrified, Poisoned, Prone, Restrained, Stunned, Unconscious) and change the Exhaustion level: each level gives -2 to D20 Tests and -5 feet of Speed, and level 6 is death.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        add: external_exports.array(external_exports.enum(LISTED_CONDITIONS)).optional(),
+        remove: external_exports.array(external_exports.enum(LISTED_CONDITIONS)).optional(),
+        exhaustionChange: external_exports.number().int().min(-6).max(6).optional().describe("Exhaustion levels to add (positive) or remove (negative)")
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes
+    },
+    async ({ campaign, character, add, remove, exhaustionChange }) => {
+      try {
+        const outcome = await commit(
+          "character_conditions",
+          campaign,
+          character,
+          (sheet) => changeConditions(sheet, { add, remove, exhaustionChange }),
+          { add, remove, exhaustionChange }
+        );
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_death_save",
+    {
+      title: "Roll a Death Saving Throw",
+      description: "Roll a Death Saving Throw for a character at 0 HP with the engine's d20: 10 or higher succeeds, a natural 1 counts as two failures, a natural 20 restores 1 Hit Point. Three successes make the character Stable; three failures kill.",
+      inputSchema: external_exports.object({ campaign: campaignId, character: characterId }),
+      outputSchema: outcomeOutput.extend({ roll: external_exports.number().int() }),
+      annotations: changes
+    },
+    async ({ campaign, character }) => {
+      try {
+        let roll2 = 0;
+        const outcome = await commit("character_death_save", campaign, character, (sheet) => {
+          const result2 = deathSavingThrow(sheet, roller);
+          roll2 = result2.roll;
+          return result2;
+        });
+        const result = outcomeResult(outcome.character, outcome.events);
+        return { ...result, structuredContent: { ...result.structuredContent, roll: roll2 } };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_stabilize",
+    {
+      title: "Stabilize a character",
+      description: "Make a character at 0 HP Stable, for example after a successful DC 10 Wisdom (Medicine) check: no more Death Saving Throws, still Unconscious.",
+      inputSchema: external_exports.object({ campaign: campaignId, character: characterId }),
+      outputSchema: outcomeOutput,
+      annotations: changes
+    },
+    async ({ campaign, character }) => {
+      try {
+        const outcome = await commit("character_stabilize", campaign, character, stabilize);
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_rest",
+    {
+      title: "Finish a rest",
+      description: "Finish a Short Rest (spend Hit Point Dice: each die plus the Constitution modifier, at least 1 HP per die, larger dice first) or a Long Rest (all Hit Points and spent Hit Point Dice back, temporary Hit Points end, Exhaustion drops by 1). Both need at least 1 HP. Spell slots and class features are not tracked yet.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        type: external_exports.enum(["short", "long"]),
+        hitDice: external_exports.number().int().min(0).max(20).optional().describe("Short Rest only: how many Hit Point Dice to spend"),
+        die: hitDieSchema.optional().describe("Short Rest only: spend only this die size")
+      }),
+      outputSchema: outcomeOutput.extend({ rolls: external_exports.array(hitDieRollOutput) }),
+      annotations: changes
+    },
+    async ({ campaign, character, type, hitDice, die }) => {
+      try {
+        let rolls = [];
+        const outcome = await commit(
+          "character_rest",
+          campaign,
+          character,
+          (sheet) => {
+            if (type === "long") return longRest(sheet);
+            const result2 = shortRest(sheet, hitDice ?? 0, roller, die);
+            rolls = result2.rolls;
+            return result2;
+          },
+          { type, hitDice, die }
+        );
+        const result = outcomeResult(outcome.character, outcome.events);
+        return { ...result, structuredContent: { ...result.structuredContent, rolls } };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_update",
+    {
+      title: "Update a character",
+      description: "Award XP, rename a character, edit notes, or change the Hit Point maximum. Reports when the XP reaches a new level; leveling up itself is not automated yet.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        addXp: external_exports.number().int().min(0).max(1e6).optional(),
+        name: external_exports.string().min(1).max(100).optional(),
+        notes: external_exports.string().max(4e3).optional(),
+        hpMax: external_exports.number().int().min(1).max(999).optional()
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes
+    },
+    async ({ campaign, character, addXp, name, notes, hpMax }) => {
+      try {
+        const outcome = await commit(
+          "character_update",
+          campaign,
+          character,
+          (sheet) => updateCharacter(sheet, { addXp, name, notes, hpMax }),
+          { addXp, name, hpMax }
+        );
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+}
+
+// src/tools/dice.ts
 var sign = external_exports.union([external_exports.literal(1), external_exports.literal(-1)]);
 var diceTermOutput = external_exports.object({
   kind: external_exports.literal("dice"),
@@ -35808,8 +37010,7 @@ var ROLL_DESCRIPTION = [
   "Notation: NdM (2d6), modifiers (1d20+5), keep or drop (4d6kh3, 2d20kl1, 4d6dl1), d% for 1d100.",
   "For advantage or disadvantage, pass the plain expression (1d20+5) and set the flag."
 ].join(" ");
-function createServer(roller = cryptoRoller) {
-  const server = new McpServer({ name: "dnd-tool-engine", version: SERVER_VERSION });
+function registerDiceTools(server, roller) {
   server.registerTool(
     "roll",
     {
@@ -35832,7 +37033,7 @@ function createServer(roller = cryptoRoller) {
         if (result.d20?.isNatural1) lines.push("Natural 1 on the d20.");
         if (note) lines.push(note);
         return {
-          content: [{ type: "text", text: lines.join("\n") }],
+          content: [textBlock(lines.join("\n"))],
           structuredContent: {
             ...result,
             ...reason ? { reason } : {},
@@ -35840,18 +37041,34 @@ function createServer(roller = cryptoRoller) {
           }
         };
       } catch (error62) {
-        if (error62 instanceof DiceNotationError) {
-          return { content: [{ type: "text", text: error62.message }], isError: true };
-        }
-        throw error62;
+        return toolError(error62);
       }
     }
   );
+}
+
+// src/server.ts
+var SERVER_VERSION = "0.1.0";
+function createServer(options) {
+  const roller = options.roller ?? cryptoRoller;
+  const server = new McpServer({ name: "dnd-tool-engine", version: SERVER_VERSION });
+  const store = new CampaignStore(options.dataDir);
+  registerDiceTools(server, roller);
+  registerCampaignTools(server, store);
+  registerCharacterTools(server, store, roller);
   return server;
 }
 
 // src/index.ts
-await createServer().connect(new StdioServerTransport());
+function resolveDataDir() {
+  const { values } = parseArgs({ options: { "data-dir": { type: "string" } }, strict: false });
+  const fromArgs = values["data-dir"];
+  const candidate = typeof fromArgs === "string" ? fromArgs : process.env.DND_TOOL_DATA_DIR;
+  if (candidate && !candidate.includes("${")) return candidate;
+  if (candidate) console.error(`dnd-tool engine: ignoring unexpanded data dir "${candidate}".`);
+  return join2(homedir(), ".dnd-tool");
+}
+await createServer({ dataDir: resolveDataDir() }).connect(new StdioServerTransport());
 /*! Bundled license information:
 
 @modelcontextprotocol/server/dist/src-DVkcFPAa.mjs:

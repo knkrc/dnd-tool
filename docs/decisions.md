@@ -10,7 +10,7 @@ Taken on 2026-12-14, before development started. Update this file when a decisio
 | 4 | Architecture | A Claude Code plugin that bundles a TypeScript MCP server named `engine`. The server is built into one file inside the plugin, so players only need Node.js 20 or later. |
 | 5 | MCP SDK | MCP TypeScript SDK v2 (`@modelcontextprotocol/server`), the stable release line. |
 | 6 | Dice | Results come from `crypto.randomInt` inside the engine. The model never produces dice results. |
-| 7 | Player data | Saves never go in the plugin folder: `${CLAUDE_PLUGIN_ROOT}` is replaced on plugin updates. `${CLAUDE_PLUGIN_DATA}` survives updates and is the default candidate; settled together with campaign storage (M2). |
+| 7 | Player data | Campaigns live in `${CLAUDE_PLUGIN_DATA}/campaigns/<id>/`: `campaign.json`, `characters/<id>.json` and an append-only `log.jsonl`. That folder survives plugin updates; `${CLAUDE_PLUGIN_ROOT}` does not. The engine takes `--data-dir` or `DND_TOOL_DATA_DIR`, and falls back to `~/.dnd-tool` outside Claude Code. |
 | 8 | Distribution | GitHub repository `knkrc/dnd-tool`, installable through its own marketplace manifest. |
 | 9 | License | MIT for code. SRD content, once added, stays under CC-BY-4.0 with the attribution the SRD requires. |
 | 10 | Name | `dnd-tool` is a working name. The final name should not use Wizards of the Coast trademarks. |
