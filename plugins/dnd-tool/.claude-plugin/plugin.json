@@ -1,0 +1,13 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "dnd-tool",
+  "version": "0.1.0",
+  "description": "Dungeons & Dragons toolkit for Claude Code (2024 rules, SRD 5.2.1) with an engine for honest dice. Early development.",
+  "author": {
+    "name": "knkrc"
+  },
+  "homepage": "https://github.com/knkrc/dnd-tool",
+  "repository": "https://github.com/knkrc/dnd-tool",
+  "license": "MIT",
+  "keywords": ["dnd", "5e", "ttrpg", "tabletop", "dice", "dungeon-master"]
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "dnd-tool",
+  "description": "Marketplace for dnd-tool, an open-source Dungeons & Dragons toolkit for Claude Code (working name).",
+  "owner": {
+    "name": "knkrc"
+  },
+  "plugins": [
+    {
+      "name": "dnd-tool",
+      "source": "./plugins/dnd-tool",
+      "description": "Dungeons & Dragons toolkit for Claude Code (2024 rules, SRD 5.2.1) with an engine for honest dice. Early development."
+    }
+  ]
+}

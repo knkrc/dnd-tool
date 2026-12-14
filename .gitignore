@@ -1,0 +1,21 @@
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Claude Code local settings
+.claude/settings.local.json

@@ -1,0 +1,2 @@
+# Built by `npm run build`; review src/ instead.
+plugins/dnd-tool/server/index.mjs linguist-generated=true -diff
