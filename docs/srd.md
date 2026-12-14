@@ -41,5 +41,23 @@ pdftotext -layout .cache/srd/SRD_CC_v5.2.1.pdf .cache/srd/SRD_CC_v5.2.1.txt
 | `src/rules/hitpoints.ts` | Playing the Game: Damage and Healing (Hit Points, Resistance and Vulnerability, Healing, Dropping to 0 Hit Points, Death Saving Throws, Stabilizing a Character, Temporary Hit Points) |
 | `src/rules/rest.ts` | Rules Glossary: Short Rest, Long Rest, Hit Point Dice |
 | `src/rules/conditions.ts`, `src/rules/status.ts` | Rules Glossary: condition entries, Exhaustion |
+| `src/data/classes.ts` | Classes: Core <Class> Traits tables (primary ability, Hit Point Die, saving throws) and the Spellcasting Ability of each Spellcasting or Pact Magic feature; Character Creation: Level 1 Hit Points by Class and Fixed Hit Points by Class tables |
+| `src/rules/spellcasting.ts` | Character Creation: Multiclassing, Spell Slots and the Multiclass Spellcaster table (checked against the Paladin and Ranger tables); Warlock Features table (Pact Magic) |
+| `src/rules/spell-slots.ts`, `src/rules/rest.ts` | Spellcasting features: "You regain all expended slots when you finish a Long Rest"; Pact Magic: "when you finish a Short or Long Rest" |
+| `src/rules/leveling.ts` | Character Creation: Gaining a Level; Multiclassing: Prerequisites, Hit Points and Hit Point Dice |
+| `src/rules/character.ts` (view) | Character Creation: Passive Perception, Spell save DC and Spell attack bonus formulas |
+| `src/rules/skills.ts` | Playing the Game: Skills table |
+| `src/rules/checks.ts` | Playing the Game: D20 Tests (success when the total equals or exceeds the target number); Rules Glossary: Exhaustion, Poisoned, Restrained, Paralyzed, Petrified, Stunned, Unconscious |
+| `src/data/origins.ts` | Character Origins: Background Descriptions; Species Descriptions (size, Speed, Darkvision, Dwarven Toughness) |
 
-Tests quote the SRD's own worked examples where it gives one (temporary Hit Points, Resistance and Vulnerability order, massive damage, healing above the maximum, temporary Hit Points not stacking).
+Tests quote the SRD's own worked examples where it gives one (temporary Hit Points, Resistance and Vulnerability order, massive damage, healing above the maximum, temporary Hit Points not stacking, the Ranger 4 / Sorcerer 3 spell slots).
+
+## Interpretations
+
+Where the SRD text leaves a choice open, the engine does this:
+
+- Gaining a level raises current Hit Points by the same amount as the maximum (the SRD only mentions the maximum).
+- The fixed Hit Points per level also get the "minimum of 1" that the SRD states for the rolled value.
+- Multiclass spell slots add Paladin and Ranger levels together before halving and rounding up.
+- At 0 HP, damage that temporary Hit Points absorb completely doesn't cause a Death Saving Throw failure.
+- Regaining Hit Points from 0 removes the Unconscious condition, whatever caused it.

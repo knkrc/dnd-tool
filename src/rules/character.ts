@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { findClass } from "../data/classes.js";
+import { findBackground, findSpecies } from "../data/origins.js";
 import {
   ABILITIES,
   MAX_ABILITY_SCORE,
@@ -9,6 +11,8 @@ import {
 import { MAX_LEVEL, levelForXp, proficiencyBonus } from "./advancement.js";
 import { LISTED_CONDITIONS, MAX_EXHAUSTION } from "./conditions.js";
 import { RuleError } from "./errors.js";
+import { SKILLS, SKILL_ABILITIES, type Skill } from "./skills.js";
+import { pactMagicSlots, spellSlotMaxima } from "./spellcasting.js";
 
 export const HIT_DICE = [6, 8, 10, 12] as const;
 export type HitDie = (typeof HIT_DICE)[number];
@@ -24,12 +28,15 @@ export const abilityScoresSchema = z.object({
   cha: score,
 });
 
+export const abilitySchema = z.enum(ABILITIES);
+export const skillSchema = z.enum(SKILLS);
 export const hitDieSchema = z.union([z.literal(6), z.literal(8), z.literal(10), z.literal(12)]);
 
 export const classEntrySchema = z.object({
   name: z.string().min(1).max(50),
   level: z.number().int().min(1).max(MAX_LEVEL),
   hitDie: hitDieSchema.describe("The class's Hit Point Die size: 6, 8, 10 or 12"),
+  subclass: z.string().max(80).optional(),
 });
 
 const count = z.number().int().min(0);
@@ -43,9 +50,16 @@ export const characterSchema = z.object({
   background: z.string().max(100).optional(),
   classes: z.array(classEntrySchema).min(1).max(12),
   abilities: abilityScoresSchema,
+  savingThrows: z.array(abilitySchema).default([]),
+  skills: z.array(skillSchema).default([]),
+  feats: z.array(z.string().max(100)).default([]),
+  speed: z.number().int().min(0).max(200).default(30),
+  darkvision: z.number().int().min(0).max(300).default(0),
   xp: count,
   hp: z.object({ max: z.number().int().min(1), current: count, temp: count }),
   hitDiceSpent: z.object({ d6: count, d8: count, d10: count, d12: count }),
+  spellSlotsUsed: z.array(count).max(9).default([]),
+  pactSlotsUsed: count.default(0),
   conditions: z.array(z.enum(LISTED_CONDITIONS)),
   exhaustion: z.number().int().min(0).max(MAX_EXHAUSTION),
   deathSaves: z.object({
@@ -63,17 +77,24 @@ export type ClassEntry = z.infer<typeof classEntrySchema>;
 export type AbilityScores = z.infer<typeof abilityScoresSchema>;
 
 const modifier = z.number().int();
+const abilityNumbers = z.object({
+  str: modifier,
+  dex: modifier,
+  con: modifier,
+  int: modifier,
+  wis: modifier,
+  cha: modifier,
+});
+const slotUse = { max: z.number().int(), used: z.number().int(), remaining: z.number().int() };
+
 export const characterViewSchema = characterSchema.extend({
   level: z.number().int(),
   proficiencyBonus: z.number().int(),
-  modifiers: z.object({
-    str: modifier,
-    dex: modifier,
-    con: modifier,
-    int: modifier,
-    wis: modifier,
-    cha: modifier,
-  }),
+  modifiers: abilityNumbers,
+  savingThrowModifiers: abilityNumbers,
+  skillModifiers: z.record(skillSchema, z.number().int()),
+  passivePerception: z.number().int(),
+  currentSpeed: z.number().int().describe("Speed after Exhaustion"),
   levelForXp: z.number().int().describe("Level the XP total reaches; may be above the current level"),
   bloodied: z.boolean().describe("Half Hit Points or fewer"),
   dying: z.boolean().describe("At 0 HP, not Stable and not dead: makes Death Saving Throws"),
@@ -85,6 +106,18 @@ export const characterViewSchema = characterSchema.extend({
       remaining: z.number().int(),
     }),
   ),
+  spellcasting: z.object({
+    slots: z.array(z.object({ level: z.number().int(), ...slotUse })),
+    pactMagic: z.object({ slotLevel: z.number().int(), ...slotUse }).nullable(),
+    classes: z.array(
+      z.object({
+        class: z.string(),
+        ability: abilitySchema,
+        saveDc: z.number().int(),
+        attackBonus: z.number().int(),
+      }),
+    ),
+  }),
 });
 export type CharacterView = z.infer<typeof characterViewSchema>;
 
@@ -103,34 +136,115 @@ export function isBloodied(character: Pick<Character, "hp">): boolean {
   return character.hp.current * 2 <= character.hp.max;
 }
 
+/** Extra Hit Point maximum per character level from the species (Dwarven Toughness). */
+export function speciesHitPointsPerLevel(species: string | undefined): number {
+  return species === undefined ? 0 : (findSpecies(species)?.hitPointsPerLevel ?? 0);
+}
+
+/**
+ * Hit Point maximum from SRD classes: the first class's level 1 Hit Points, then the fixed
+ * Hit Points per level for every other level (each level at least 1), plus any species bonus.
+ */
+export function computeHitPointMaximum(
+  classes: readonly Pick<ClassEntry, "name" | "level">[],
+  constitution: number,
+  bonusPerLevel = 0,
+): number {
+  const con = abilityModifier(constitution);
+  let total = 0;
+  let first = true;
+  for (const entry of classes) {
+    const data = findClass(entry.name);
+    if (data === undefined) {
+      throw new RuleError(
+        `"${entry.name}" is not an SRD 5.2.1 class, so its Hit Points can't be computed; give hpMax.`,
+      );
+    }
+    for (let level = 0; level < entry.level; level++) {
+      const base = first ? data.level1HitPoints : data.fixedHitPointsPerLevel;
+      total += Math.max(1, base + con) + bonusPerLevel;
+      first = false;
+    }
+  }
+  return Math.max(1, total);
+}
+
+export interface NewCharacterClass {
+  name: string;
+  level: number;
+  hitDie?: HitDie | undefined;
+  subclass?: string | undefined;
+}
+
 export interface NewCharacter {
   name: string;
-  classes: ClassEntry[];
+  /** The starting class first: it gives level 1 Hit Points and saving throw proficiencies. */
+  classes: NewCharacterClass[];
   abilities: AbilityScores;
-  hpMax: number;
+  hpMax?: number | undefined;
   species?: string | undefined;
   background?: string | undefined;
+  skills?: Skill[] | undefined;
+  savingThrows?: Ability[] | undefined;
+  feats?: string[] | undefined;
+  speed?: number | undefined;
+  darkvision?: number | undefined;
   xp?: number | undefined;
   notes?: string | undefined;
 }
 
+function unique<T>(values: readonly T[]): T[] {
+  return [...new Set(values)];
+}
+
+/** Uses SRD class, species and background data when the names match, and the input otherwise. */
 export function newCharacter(input: NewCharacter, id: string, now: string): Character {
-  const level = totalLevel(input);
+  const classes: ClassEntry[] = input.classes.map((entry) => {
+    const data = findClass(entry.name);
+    const hitDie = data?.hitDie ?? entry.hitDie;
+    if (hitDie === undefined) {
+      throw new RuleError(
+        `"${entry.name}" is not an SRD 5.2.1 class; give its hitDie (6, 8, 10 or 12).`,
+      );
+    }
+    return {
+      name: data?.name ?? entry.name,
+      level: entry.level,
+      hitDie,
+      ...(entry.subclass ? { subclass: entry.subclass } : {}),
+    };
+  });
+  const level = totalLevel({ classes });
   if (level > MAX_LEVEL) {
     throw new RuleError(`A character's total level can't exceed ${MAX_LEVEL} (got ${level}).`);
   }
+
+  const species = input.species === undefined ? undefined : findSpecies(input.species);
+  const background = input.background === undefined ? undefined : findBackground(input.background);
+  const startingClass = classes[0] === undefined ? undefined : findClass(classes[0].name);
+  const hpMax =
+    input.hpMax ??
+    computeHitPointMaximum(classes, input.abilities.con, species?.hitPointsPerLevel ?? 0);
+
   return characterSchema.parse({
     schemaVersion: 1,
     id,
     name: input.name,
     edition: "2024",
-    species: input.species,
-    background: input.background,
-    classes: input.classes,
+    species: species?.name ?? input.species,
+    background: background?.name ?? input.background,
+    classes,
     abilities: input.abilities,
+    savingThrows: input.savingThrows ?? [...(startingClass?.savingThrows ?? [])],
+    skills: unique([...(input.skills ?? []), ...(background?.skills ?? [])]),
+    feats: unique([...(input.feats ?? []), ...(background ? [background.feat] : [])]),
+    speed: input.speed ?? species?.speed ?? 30,
+    darkvision: input.darkvision ?? species?.darkvision ?? 0,
     xp: input.xp ?? 0,
-    hp: { max: input.hpMax, current: input.hpMax, temp: 0 },
+    hp: { max: hpMax, current: hpMax, temp: 0 },
     hitDiceSpent: { d6: 0, d8: 0, d10: 0, d12: 0 },
+    spellSlotsUsed: [],
+    pactSlotsUsed: 0,
     conditions: [],
     exhaustion: 0,
     deathSaves: { successes: 0, failures: 0 },
@@ -142,26 +256,74 @@ export function newCharacter(input: NewCharacter, id: string, now: string): Char
   });
 }
 
+function abilityRecord(value: (ability: Ability) => number): Record<Ability, number> {
+  return Object.fromEntries(ABILITIES.map((ability) => [ability, value(ability)])) as Record<
+    Ability,
+    number
+  >;
+}
+
 export function viewCharacter(character: Character): CharacterView {
   const level = totalLevel(character);
-  const modifiers = Object.fromEntries(
-    ABILITIES.map((ability) => [ability, abilityModifier(character.abilities[ability])]),
-  ) as Record<Ability, number>;
+  const bonus = proficiencyBonus(Math.min(level, MAX_LEVEL));
+  const modifiers = abilityRecord((ability) => abilityModifier(character.abilities[ability]));
+  const savingThrowModifiers = abilityRecord(
+    (ability) => modifiers[ability] + (character.savingThrows.includes(ability) ? bonus : 0),
+  );
+  const skillModifiers = Object.fromEntries(
+    SKILLS.map((skill) => [
+      skill,
+      modifiers[SKILL_ABILITIES[skill]] + (character.skills.includes(skill) ? bonus : 0),
+    ]),
+  ) as Record<Skill, number>;
+
   const totals = hitDiceTotals(character);
   const hitDice = HIT_DICE.filter((die) => totals[`d${die}`] > 0).map((die) => {
     const total = totals[`d${die}`];
     const spent = Math.min(total, character.hitDiceSpent[`d${die}`]);
     return { die, total, spent, remaining: total - spent };
   });
+
+  const slots = spellSlotMaxima(character.classes).map((max, index) => {
+    const used = Math.min(max, character.spellSlotsUsed[index] ?? 0);
+    return { level: index + 1, max, used, remaining: max - used };
+  });
+  const pact = pactMagicSlots(character.classes);
+  const pactUsed = pact === undefined ? 0 : Math.min(pact.slots, character.pactSlotsUsed);
+  const casterClasses = character.classes.flatMap((entry) => {
+    const ability = findClass(entry.name)?.spellcasting?.ability;
+    if (ability === undefined) return [];
+    return [
+      {
+        class: entry.name,
+        ability,
+        saveDc: 8 + modifiers[ability] + bonus,
+        attackBonus: modifiers[ability] + bonus,
+      },
+    ];
+  });
+
   return {
     ...character,
     level,
-    proficiencyBonus: proficiencyBonus(Math.min(level, MAX_LEVEL)),
+    proficiencyBonus: bonus,
     modifiers,
+    savingThrowModifiers,
+    skillModifiers,
+    passivePerception: 10 + skillModifiers.perception,
+    currentSpeed: Math.max(0, character.speed - 5 * character.exhaustion),
     levelForXp: levelForXp(character.xp),
     bloodied: !character.dead && isBloodied(character),
     dying: character.hp.current === 0 && !character.stable && !character.dead,
     hitDice,
+    spellcasting: {
+      slots,
+      pactMagic:
+        pact === undefined
+          ? null
+          : { slotLevel: pact.slotLevel, max: pact.slots, used: pactUsed, remaining: pact.slots - pactUsed },
+      classes: casterClasses,
+    },
   };
 }
 

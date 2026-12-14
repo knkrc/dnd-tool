@@ -30,9 +30,12 @@ They appear in Claude Code as `mcp__plugin_dnd-tool_engine__<tool>`.
 | `roll` | Dice rolls |
 | `campaign_create`, `campaign_list` | Campaigns |
 | `character_create`, `character_get`, `character_list`, `character_update` | Character sheets and XP |
+| `character_level_up` | Leveling up and multiclassing |
+| `character_check` | Ability checks, skill checks and saving throws |
 | `character_damage`, `character_heal`, `character_temp_hp` | Hit Points |
 | `character_death_save`, `character_stabilize` | Characters at 0 HP |
 | `character_conditions` | Conditions and Exhaustion |
+| `character_spell_slot` | Spell slots and Pact Magic |
 | `character_rest` | Short and Long Rests |
 
 Add when needed: `skills/`, `agents/`, `hooks/hooks.json` (commands reference plugin files through `${CLAUDE_PLUGIN_ROOT}`), `output-styles/`.

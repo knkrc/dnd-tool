@@ -66,6 +66,11 @@ export function shortRest(
     );
   }
   if (hitDice === 0) events.push(`Short Rest finished without spending Hit Point Dice.`);
+  // Warlock Pact Magic: "You regain all expended Pact Magic spell slots when you finish a Short or Long Rest."
+  if (next.pactSlotsUsed > 0) {
+    events.push(`Regains ${plural(next.pactSlotsUsed, "expended Pact Magic slot")}.`);
+    next.pactSlotsUsed = 0;
+  }
   return { character: next, events, rolls };
 }
 
@@ -95,5 +100,17 @@ export function longRest(character: Character): Outcome {
       next.exhaustion === 0 ? `Exhaustion ends.` : `Exhaustion drops to level ${next.exhaustion}.`,
     );
   }
+  // Spellcasting: "You regain all expended slots when you finish a Long Rest."
+  const usedSlots = next.spellSlotsUsed.reduce((sum, value) => sum + value, 0);
+  if (usedSlots > 0) events.push(`Regains ${plural(usedSlots, "expended spell slot")}.`);
+  next.spellSlotsUsed = [];
+  if (next.pactSlotsUsed > 0) {
+    events.push(`Regains ${plural(next.pactSlotsUsed, "expended Pact Magic slot")}.`);
+    next.pactSlotsUsed = 0;
+  }
   return { character: next, events };
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }

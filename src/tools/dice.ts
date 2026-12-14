@@ -45,7 +45,7 @@ const rollInput = z.object({
     .describe("What the roll is for, for example 'Stealth check' or 'Longsword damage'"),
 });
 
-const rollOutput = z.object({
+export const rollOutput = z.object({
   expression: z.string().describe("Canonical notation that was rolled"),
   mode: z.enum(["normal", "advantage", "disadvantage"]),
   total: z.number().int(),

@@ -3,17 +3,22 @@ import { z } from "zod";
 import type { CampaignStore } from "../campaign/store.js";
 import type { DieRoller } from "../dice/roll.js";
 import {
+  abilitySchema,
   abilityScoresSchema,
   characterViewSchema,
-  classEntrySchema,
   hitDieSchema,
   hpSummary,
   newCharacter,
+  skillSchema,
   viewCharacter,
   type Character,
   type CharacterView,
 } from "../rules/character.js";
+import { d20Test } from "../rules/checks.js";
 import { LISTED_CONDITIONS } from "../rules/conditions.js";
+import { RuleError } from "../rules/errors.js";
+import { levelUp } from "../rules/leveling.js";
+import { changeSpellSlot } from "../rules/spell-slots.js";
 import {
   applyDamage,
   deathSavingThrow,
@@ -25,6 +30,7 @@ import {
 import { longRest, shortRest, type HitDieRoll } from "../rules/rest.js";
 import { changeConditions } from "../rules/status.js";
 import { updateCharacter } from "../rules/update.js";
+import { rollOutput } from "./dice.js";
 import { textBlock, toolError } from "./results.js";
 
 const campaignId = z.string().describe("Campaign id from campaign_list or campaign_create");
@@ -81,19 +87,31 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
     {
       title: "Create a character",
       description:
-        "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). Give each class with its level and Hit Point Die, the six ability scores and the Hit Point maximum. Returns the sheet with level, modifiers, Proficiency Bonus and Hit Point Dice.",
+        "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). For the 12 SRD classes the engine fills in the Hit Point Die, saving throw proficiencies, spell slots and, when hpMax is left out, the Hit Point maximum (level 1 Hit Points of the first class, then the fixed value per level). The SRD backgrounds (Acolyte, Criminal, Sage, Soldier) add their skills and origin feat; the SRD species set Speed, Darkvision and Dwarven Toughness. Pass the final ability scores, after background increases. Use English class, species and background names.",
       inputSchema: z.object({
         campaign: campaignId,
         name: z.string().min(1).max(100),
         classes: z
-          .array(classEntrySchema)
+          .array(
+            z.object({
+              name: z.string().min(1).max(50).describe("Class name, for example 'Fighter'"),
+              level: z.number().int().min(1).max(20),
+              hitDie: hitDieSchema.optional().describe("Only for classes outside the SRD"),
+              subclass: z.string().max(80).optional(),
+            }),
+          )
           .min(1)
           .max(12)
-          .describe("Class levels, for example [{ name: 'Fighter', level: 3, hitDie: 10 }]"),
+          .describe("Class levels, starting class first, for example [{ name: 'Fighter', level: 3 }]"),
         abilities: abilityScoresSchema.describe("Final ability scores, 1 to 30"),
-        hpMax: z.number().int().min(1).max(999).describe("Hit Point maximum"),
+        hpMax: z.number().int().min(1).max(999).optional().describe("Leave out to compute it for SRD classes"),
         species: z.string().max(100).optional(),
         background: z.string().max(100).optional(),
+        skills: z.array(skillSchema).optional().describe("Skill proficiencies chosen from the class or species"),
+        savingThrows: z.array(abilitySchema).optional().describe("Only for a starting class outside the SRD"),
+        feats: z.array(z.string().max(100)).optional(),
+        speed: z.number().int().min(0).max(200).optional().describe("Only for species outside the SRD"),
+        darkvision: z.number().int().min(0).max(300).optional(),
         xp: z.number().int().min(0).optional(),
         notes: z.string().max(4000).optional(),
       }),
@@ -111,6 +129,11 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
               hpMax: input.hpMax,
               species: input.species,
               background: input.background,
+              skills: input.skills,
+              savingThrows: input.savingThrows,
+              feats: input.feats,
+              speed: input.speed,
+              darkvision: input.darkvision,
               xp: input.xp,
               notes: input.notes,
             },
@@ -379,7 +402,7 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
     {
       title: "Finish a rest",
       description:
-        "Finish a Short Rest (spend Hit Point Dice: each die plus the Constitution modifier, at least 1 HP per die, larger dice first) or a Long Rest (all Hit Points and spent Hit Point Dice back, temporary Hit Points end, Exhaustion drops by 1). Both need at least 1 HP. Spell slots and class features are not tracked yet.",
+        "Finish a Short Rest (spend Hit Point Dice: each die plus the Constitution modifier, at least 1 HP per die, larger dice first; Pact Magic slots return) or a Long Rest (all Hit Points, spent Hit Point Dice and spell slots back, temporary Hit Points end, Exhaustion drops by 1). Both need at least 1 HP. Other class features that recharge on a rest are not tracked yet.",
       inputSchema: z.object({
         campaign: campaignId,
         character: characterId,
@@ -446,6 +469,155 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
           { addXp, name, hpMax },
         );
         return outcomeResult(outcome.character, outcome.events);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "character_level_up",
+    {
+      title: "Level up a character",
+      description:
+        "Add one level in a class (2024 rules). The engine rolls the Hit Die or uses the class's fixed value, adds the Constitution modifier (minimum 1) and Dwarven Toughness, and updates Hit Point Dice, Proficiency Bonus and spell slots. A level in a new class checks the multiclassing prerequisite (13+ in the primary abilities). Class features are not applied; read them in the class's features table.",
+      inputSchema: z.object({
+        campaign: campaignId,
+        character: characterId,
+        class: z.string().min(1).max(50).describe("Class to gain a level in, for example 'Wizard'"),
+        hitPoints: z.enum(["fixed", "roll"]).describe("Take the fixed value or roll the Hit Die"),
+        hitDie: hitDieSchema.optional().describe("Only for a new class outside the SRD"),
+      }),
+      outputSchema: outcomeOutput.extend({
+        hitPointsGained: z.number().int(),
+        roll: z.number().int().nullable(),
+      }),
+      annotations: changes,
+    },
+    async ({ campaign, character, class: className, hitPoints, hitDie }) => {
+      try {
+        const gained = { hitPoints: 0, roll: null as number | null };
+        const outcome = await commit(
+          "character_level_up",
+          campaign,
+          character,
+          (sheet) => {
+            const result = levelUp(sheet, className, hitPoints, roller, hitDie);
+            gained.hitPoints = result.hitPointsGained;
+            gained.roll = result.roll;
+            return result;
+          },
+          { class: className, hitPoints },
+        );
+        const result = outcomeResult(outcome.character, outcome.events);
+        return {
+          ...result,
+          structuredContent: { ...result.structuredContent, hitPointsGained: gained.hitPoints, roll: gained.roll },
+        };
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "character_spell_slot",
+    {
+      title: "Expend or regain a spell slot",
+      description:
+        "Expend a spell slot when a character casts a spell with one, or regain one through a feature. Slots per level follow the class tables and the Multiclass Spellcaster table. Warlock Pact Magic slots are separate: set pact. Long Rests restore all slots; Short Rests restore Pact Magic slots.",
+      inputSchema: z.object({
+        campaign: campaignId,
+        character: characterId,
+        action: z.enum(["expend", "regain"]),
+        level: z.number().int().min(1).max(9).optional().describe("Spell slot level; not needed with pact"),
+        pact: z.boolean().optional().describe("Use a Warlock Pact Magic slot"),
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes,
+    },
+    async ({ campaign, character, action, level, pact }) => {
+      try {
+        if (!pact && level === undefined) {
+          throw new RuleError("Give the spell slot level (1 to 9), or set pact for a Pact Magic slot.");
+        }
+        const outcome = await commit(
+          "character_spell_slot",
+          campaign,
+          character,
+          (sheet) => changeSpellSlot(sheet, action, level ?? 0, pact ?? false),
+          { action, level, pact },
+        );
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  const int = z.number().int();
+  server.registerTool(
+    "character_check",
+    {
+      title: "Roll a character's check or saving throw",
+      description:
+        "Roll an ability check, skill check or saving throw for a character with the engine's d20. Adds the ability modifier, the Proficiency Bonus when proficient, and the Exhaustion penalty. Applies Poisoned (Disadvantage on ability checks), Restrained (Disadvantage on Dexterity saves), and Paralyzed, Petrified, Stunned or Unconscious (automatic failure on Strength and Dexterity saves). With a DC it reports success when the total equals or exceeds it. Use it instead of the roll tool whenever a character makes a check or save.",
+      inputSchema: z.object({
+        campaign: campaignId,
+        character: characterId,
+        kind: z.enum(["ability", "save", "skill"]),
+        ability: abilitySchema.optional().describe("Needed for ability checks and saves; overrides a skill's usual ability"),
+        skill: skillSchema.optional(),
+        dc: z.number().int().min(1).max(40).optional(),
+        advantage: z.boolean().optional(),
+        disadvantage: z.boolean().optional(),
+        bonus: z.number().int().min(-20).max(20).optional().describe("Situational modifier"),
+        reason: z.string().max(200).optional(),
+      }),
+      outputSchema: z.object({
+        character: z.string(),
+        test: z.string(),
+        ability: abilitySchema,
+        skill: skillSchema.nullable(),
+        proficient: z.boolean(),
+        modifiers: z.object({ ability: int, proficiency: int, exhaustion: int, bonus: int }),
+        automaticFailure: z.boolean(),
+        total: int.nullable(),
+        dc: int.nullable(),
+        success: z.boolean().nullable(),
+        roll: rollOutput.nullable(),
+        notes: z.array(z.string()),
+        reason: z.string().optional(),
+      }),
+      annotations: changes,
+    },
+    async (input) => {
+      try {
+        const sheet = await store.getCharacter(input.campaign, input.character);
+        const result = d20Test(sheet, input, roller);
+        await store.appendLog(input.campaign, {
+          tool: "character_check",
+          character: input.character,
+          test: result.test,
+          total: result.total,
+          dc: result.dc,
+          success: result.success,
+          reason: input.reason,
+        });
+        const lines = [`${sheet.name}: ${result.test}${input.reason ? ` (${input.reason})` : ""}`];
+        if (result.roll !== null) lines.push(result.roll.breakdown);
+        if (result.success !== null) {
+          lines.push(`${result.success ? "Success" : "Failure"} against DC ${result.dc}.`);
+        }
+        lines.push(...result.notes);
+        return {
+          content: [textBlock(lines.join("\n"))],
+          structuredContent: {
+            character: sheet.id,
+            ...result,
+            ...(input.reason ? { reason: input.reason } : {}),
+          },
+        };
       } catch (error) {
         return toolError(error);
       }

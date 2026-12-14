@@ -8,6 +8,8 @@ Working name. An open-source Dungeons & Dragons toolkit (2024 rules, SRD 5.2.1) 
 
 - `/dnd-tool:roll 1d20+5`: rolls dice with the bundled engine and shows every die. Supports `NdM`, modifiers, keep or drop (`4d6kh3`, `2d20kl1`, `4d6dl1`), `d%`, and advantage or disadvantage (`/dnd-tool:roll 1d20+3 adv Stealth`).
 - Campaigns and character sheets: Claude saves them and applies the 2024 rules for damage, healing, temporary Hit Points, Death Saving Throws, conditions, Exhaustion and Short and Long Rests through the engine's tools. Saves live in the plugin's data folder and survive plugin updates.
+- SRD classes, backgrounds and species: the engine knows the 12 classes, 4 backgrounds and 9 species of SRD 5.2.1, so it fills in Hit Points, saving throws, skills, Speed and spell slots, levels characters up (including multiclassing) and tracks spell slots and Pact Magic.
+- Checks and saving throws: the engine rolls them with the right modifiers, Proficiency Bonus, Exhaustion and condition effects, and compares them with the DC.
 - Dice results and every change to a character come from the engine, never from numbers the model makes up. Each change is also written to the campaign's log.
 
 ## Install (after the first release)

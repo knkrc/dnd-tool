@@ -1,6 +1,15 @@
 export const ABILITIES = ["str", "dex", "con", "int", "wis", "cha"] as const;
 export type Ability = (typeof ABILITIES)[number];
 
+export const ABILITY_NAMES: Record<Ability, string> = {
+  str: "Strength",
+  dex: "Dexterity",
+  con: "Constitution",
+  int: "Intelligence",
+  wis: "Wisdom",
+  cha: "Charisma",
+};
+
 export const MIN_ABILITY_SCORE = 1;
 export const MAX_ABILITY_SCORE = 30;
 

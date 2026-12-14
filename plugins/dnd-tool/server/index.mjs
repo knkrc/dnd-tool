@@ -3668,8 +3668,8 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   const _normalized = cached(() => normalizeDef(def));
   const memo3 = globalConfig.memoizer;
   const generateFastpass = (shape) => {
-    const normalized = _normalized.value;
-    const syms = normalized.symbolKeys;
+    const normalized2 = _normalized.value;
+    const syms = normalized2.symbolKeys;
     const doc = new Doc(["payload", "ctx"], { shape, inst, memo: memo3, syms });
     const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
     const prefixStr = (id, k) => `
@@ -3687,11 +3687,11 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     doc.write(`const input = payload.value;`);
     const ids = /* @__PURE__ */ Object.create(null);
     let counter = 0;
-    for (const key of normalized.allKeys) {
+    for (const key of normalized2.allKeys) {
       ids[key] = `key_${counter++}`;
     }
     doc.write(memo3 ? `const newResult = memo.alloc(inst, payload, {}, ctx);` : `const newResult = {};`);
-    for (const key of normalized.allKeys) {
+    for (const key of normalized2.allKeys) {
       if (key === "__proto__")
         continue;
       const id = ids[key];
@@ -10765,8 +10765,8 @@ var error43 = () => {
       case "not_multiple_of":
         return `N\xFAmero inv\xE1lido: deve ser m\xFAltiplo de ${issue2.divisor}`;
       case "unrecognized_keys": {
-        const plural2 = issue2.keys.length > 1 ? "s" : "";
-        return `Chave${plural2} inv\xE1lida${plural2}: ${joinValues(issue2.keys, ", ")}`;
+        const plural3 = issue2.keys.length > 1 ? "s" : "";
+        return `Chave${plural3} inv\xE1lida${plural3}: ${joinValues(issue2.keys, ", ")}`;
       }
       case "invalid_key":
         return `Entrada inv\xE1lida n${translateOriginWithArticle(issue2.origin, "definite")}`;
@@ -10910,8 +10910,8 @@ var error44 = () => {
       case "not_multiple_of":
         return `N\xFAmero inv\xE1lido: deve ser m\xFAltiplo de ${issue2.divisor}`;
       case "unrecognized_keys": {
-        const plural2 = issue2.keys.length > 1 ? "s" : "";
-        return `Chave${plural2} inv\xE1lida${plural2}: ${joinValues(issue2.keys, ", ")}`;
+        const plural3 = issue2.keys.length > 1 ? "s" : "";
+        return `Chave${plural3} inv\xE1lida${plural3}: ${joinValues(issue2.keys, ", ")}`;
       }
       case "invalid_key":
         return `Entrada inv\xE1lida n${translateOriginWithArticle(issue2.origin, "definite")}`;
@@ -19530,23 +19530,23 @@ function fromJSONSchema(schema, params) {
   if (typeof schema === "boolean") {
     return schema ? z.any() : z.never();
   }
-  let normalized;
+  let normalized2;
   try {
-    normalized = JSON.parse(JSON.stringify(schema));
+    normalized2 = JSON.parse(JSON.stringify(schema));
   } catch {
     throw new Error("fromJSONSchema input is not valid JSON (possibly cyclic); use $defs/$ref for recursive schemas");
   }
-  const version2 = detectVersion(normalized, params?.defaultTarget);
-  const defs = normalized.$defs || normalized.definitions || {};
+  const version2 = detectVersion(normalized2, params?.defaultTarget);
+  const defs = normalized2.$defs || normalized2.definitions || {};
   const ctx = {
     version: version2,
     defs,
     refs: /* @__PURE__ */ new Map(),
     processing: /* @__PURE__ */ new Set(),
-    rootSchema: normalized,
+    rootSchema: normalized2,
     registry: params?.registry ?? globalRegistry
   };
-  return convertSchema(normalized, ctx);
+  return convertSchema(normalized2, ctx);
 }
 
 // node_modules/zod/v4/core/visit.js
@@ -29958,8 +29958,8 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     } catch {
       return;
     }
-    const { normalized, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme } = normalizeStringWithStatus(value, opts);
-    return malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? void 0 : normalized;
+    const { normalized: normalized2, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme } = normalizeStringWithStatus(value, opts);
+    return malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? void 0 : normalized2;
   }
   const fastUri = {
     SCHEMES,
@@ -35570,8 +35570,193 @@ import { randomBytes } from "node:crypto";
 import { appendFile, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+// src/data/classes.ts
+var CLASSES = [
+  {
+    name: "Barbarian",
+    hitDie: 12,
+    primaryAbilities: ["str"],
+    primaryAbilityRule: "all",
+    savingThrows: ["str", "con"],
+    level1HitPoints: 12,
+    fixedHitPointsPerLevel: 7
+  },
+  {
+    name: "Bard",
+    hitDie: 8,
+    primaryAbilities: ["cha"],
+    primaryAbilityRule: "all",
+    savingThrows: ["dex", "cha"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    spellcasting: { kind: "full", ability: "cha" }
+  },
+  {
+    name: "Cleric",
+    hitDie: 8,
+    primaryAbilities: ["wis"],
+    primaryAbilityRule: "all",
+    savingThrows: ["wis", "cha"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    spellcasting: { kind: "full", ability: "wis" }
+  },
+  {
+    name: "Druid",
+    hitDie: 8,
+    primaryAbilities: ["wis"],
+    primaryAbilityRule: "all",
+    savingThrows: ["int", "wis"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    spellcasting: { kind: "full", ability: "wis" }
+  },
+  {
+    name: "Fighter",
+    hitDie: 10,
+    primaryAbilities: ["str", "dex"],
+    primaryAbilityRule: "any",
+    savingThrows: ["str", "con"],
+    level1HitPoints: 10,
+    fixedHitPointsPerLevel: 6
+  },
+  {
+    name: "Monk",
+    hitDie: 8,
+    primaryAbilities: ["dex", "wis"],
+    primaryAbilityRule: "all",
+    savingThrows: ["str", "dex"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5
+  },
+  {
+    name: "Paladin",
+    hitDie: 10,
+    primaryAbilities: ["str", "cha"],
+    primaryAbilityRule: "all",
+    savingThrows: ["wis", "cha"],
+    level1HitPoints: 10,
+    fixedHitPointsPerLevel: 6,
+    spellcasting: { kind: "half", ability: "cha" }
+  },
+  {
+    name: "Ranger",
+    hitDie: 10,
+    primaryAbilities: ["dex", "wis"],
+    primaryAbilityRule: "all",
+    savingThrows: ["str", "dex"],
+    level1HitPoints: 10,
+    fixedHitPointsPerLevel: 6,
+    spellcasting: { kind: "half", ability: "wis" }
+  },
+  {
+    name: "Rogue",
+    hitDie: 8,
+    primaryAbilities: ["dex"],
+    primaryAbilityRule: "all",
+    savingThrows: ["dex", "int"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5
+  },
+  {
+    name: "Sorcerer",
+    hitDie: 6,
+    primaryAbilities: ["cha"],
+    primaryAbilityRule: "all",
+    savingThrows: ["con", "cha"],
+    level1HitPoints: 6,
+    fixedHitPointsPerLevel: 4,
+    spellcasting: { kind: "full", ability: "cha" }
+  },
+  {
+    name: "Warlock",
+    hitDie: 8,
+    primaryAbilities: ["cha"],
+    primaryAbilityRule: "all",
+    savingThrows: ["wis", "cha"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    spellcasting: { kind: "pact", ability: "cha" }
+  },
+  {
+    name: "Wizard",
+    hitDie: 6,
+    primaryAbilities: ["int"],
+    primaryAbilityRule: "all",
+    savingThrows: ["int", "wis"],
+    level1HitPoints: 6,
+    fixedHitPointsPerLevel: 4,
+    spellcasting: { kind: "full", ability: "int" }
+  }
+];
+function findClass(name) {
+  const key = name.trim().toLowerCase();
+  return CLASSES.find((entry) => entry.name.toLowerCase() === key);
+}
+
+// src/data/origins.ts
+var BACKGROUNDS = [
+  {
+    name: "Acolyte",
+    abilityScores: ["int", "wis", "cha"],
+    feat: "Magic Initiate (Cleric)",
+    skills: ["insight", "religion"],
+    tool: "Calligrapher's Supplies"
+  },
+  {
+    name: "Criminal",
+    abilityScores: ["dex", "con", "int"],
+    feat: "Alert",
+    skills: ["sleight-of-hand", "stealth"],
+    tool: "Thieves' Tools"
+  },
+  {
+    name: "Sage",
+    abilityScores: ["con", "int", "wis"],
+    feat: "Magic Initiate (Wizard)",
+    skills: ["arcana", "history"],
+    tool: "Calligrapher's Supplies"
+  },
+  {
+    name: "Soldier",
+    abilityScores: ["str", "dex", "con"],
+    feat: "Savage Attacker",
+    skills: ["athletics", "intimidation"],
+    tool: "One kind of Gaming Set"
+  }
+];
+var SPECIES = [
+  { name: "Dragonborn", sizes: ["Medium"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
+  { name: "Dwarf", sizes: ["Medium"], speed: 30, darkvision: 120, hitPointsPerLevel: 1 },
+  { name: "Elf", sizes: ["Medium"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
+  { name: "Gnome", sizes: ["Small"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
+  { name: "Goliath", sizes: ["Medium"], speed: 35, darkvision: 0, hitPointsPerLevel: 0 },
+  { name: "Halfling", sizes: ["Small"], speed: 30, darkvision: 0, hitPointsPerLevel: 0 },
+  { name: "Human", sizes: ["Medium", "Small"], speed: 30, darkvision: 0, hitPointsPerLevel: 0 },
+  { name: "Orc", sizes: ["Medium"], speed: 30, darkvision: 120, hitPointsPerLevel: 0 },
+  { name: "Tiefling", sizes: ["Medium", "Small"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 }
+];
+function byName(entries, name) {
+  const key = name.trim().toLowerCase();
+  return entries.find((entry) => entry.name.toLowerCase() === key);
+}
+function findBackground(name) {
+  return byName(BACKGROUNDS, name);
+}
+function findSpecies(name) {
+  return byName(SPECIES, name);
+}
+
 // src/rules/abilities.ts
 var ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
+var ABILITY_NAMES = {
+  str: "Strength",
+  dex: "Dexterity",
+  con: "Constitution",
+  int: "Intelligence",
+  wis: "Wisdom",
+  cha: "Charisma"
+};
 var MIN_ABILITY_SCORE = 1;
 var MAX_ABILITY_SCORE = 30;
 function abilityModifier(score2) {
@@ -35650,6 +35835,97 @@ var RuleError = class extends Error {
   }
 };
 
+// src/rules/skills.ts
+var SKILL_ABILITIES = {
+  acrobatics: "dex",
+  "animal-handling": "wis",
+  arcana: "int",
+  athletics: "str",
+  deception: "cha",
+  history: "int",
+  insight: "wis",
+  intimidation: "cha",
+  investigation: "int",
+  medicine: "wis",
+  nature: "int",
+  perception: "wis",
+  performance: "cha",
+  persuasion: "cha",
+  religion: "int",
+  "sleight-of-hand": "dex",
+  stealth: "dex",
+  survival: "wis"
+};
+var SKILLS = Object.keys(SKILL_ABILITIES);
+function skillName(skill) {
+  return skill.split("-").map((word) => word === "of" ? word : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+}
+
+// src/rules/spellcasting.ts
+var SPELL_SLOTS_BY_CASTER_LEVEL = [
+  [2],
+  [3],
+  [4, 2],
+  [4, 3],
+  [4, 3, 2],
+  [4, 3, 3],
+  [4, 3, 3, 1],
+  [4, 3, 3, 2],
+  [4, 3, 3, 3, 1],
+  [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 2, 1, 1]
+];
+var PACT_MAGIC_TABLE = [
+  { slots: 1, slotLevel: 1 },
+  { slots: 2, slotLevel: 1 },
+  { slots: 2, slotLevel: 2 },
+  { slots: 2, slotLevel: 2 },
+  { slots: 2, slotLevel: 3 },
+  { slots: 2, slotLevel: 3 },
+  { slots: 2, slotLevel: 4 },
+  { slots: 2, slotLevel: 4 },
+  { slots: 2, slotLevel: 5 },
+  { slots: 2, slotLevel: 5 },
+  { slots: 3, slotLevel: 5 },
+  { slots: 3, slotLevel: 5 },
+  { slots: 3, slotLevel: 5 },
+  { slots: 3, slotLevel: 5 },
+  { slots: 3, slotLevel: 5 },
+  { slots: 3, slotLevel: 5 },
+  { slots: 4, slotLevel: 5 },
+  { slots: 4, slotLevel: 5 },
+  { slots: 4, slotLevel: 5 },
+  { slots: 4, slotLevel: 5 }
+];
+function spellcastingLevel(classes) {
+  let full = 0;
+  let half = 0;
+  for (const entry of classes) {
+    const kind = findClass(entry.name)?.spellcasting?.kind;
+    if (kind === "full") full += entry.level;
+    if (kind === "half") half += entry.level;
+  }
+  return full + Math.ceil(half / 2);
+}
+function spellSlotMaxima(classes) {
+  const level = Math.min(spellcastingLevel(classes), SPELL_SLOTS_BY_CASTER_LEVEL.length);
+  return level === 0 ? [] : [...SPELL_SLOTS_BY_CASTER_LEVEL[level - 1] ?? []];
+}
+function pactMagicSlots(classes) {
+  const warlockLevels = classes.filter((entry) => findClass(entry.name)?.spellcasting?.kind === "pact").reduce((sum, entry) => sum + entry.level, 0);
+  if (warlockLevels === 0) return void 0;
+  return PACT_MAGIC_TABLE[Math.min(warlockLevels, PACT_MAGIC_TABLE.length) - 1];
+}
+
 // src/rules/character.ts
 var HIT_DICE = [6, 8, 10, 12];
 var score = external_exports.number().int().min(MIN_ABILITY_SCORE).max(MAX_ABILITY_SCORE);
@@ -35661,11 +35937,14 @@ var abilityScoresSchema = external_exports.object({
   wis: score,
   cha: score
 });
+var abilitySchema = external_exports.enum(ABILITIES);
+var skillSchema = external_exports.enum(SKILLS);
 var hitDieSchema = external_exports.union([external_exports.literal(6), external_exports.literal(8), external_exports.literal(10), external_exports.literal(12)]);
 var classEntrySchema = external_exports.object({
   name: external_exports.string().min(1).max(50),
   level: external_exports.number().int().min(1).max(MAX_LEVEL),
-  hitDie: hitDieSchema.describe("The class's Hit Point Die size: 6, 8, 10 or 12")
+  hitDie: hitDieSchema.describe("The class's Hit Point Die size: 6, 8, 10 or 12"),
+  subclass: external_exports.string().max(80).optional()
 });
 var count = external_exports.number().int().min(0);
 var characterSchema = external_exports.object({
@@ -35677,9 +35956,16 @@ var characterSchema = external_exports.object({
   background: external_exports.string().max(100).optional(),
   classes: external_exports.array(classEntrySchema).min(1).max(12),
   abilities: abilityScoresSchema,
+  savingThrows: external_exports.array(abilitySchema).default([]),
+  skills: external_exports.array(skillSchema).default([]),
+  feats: external_exports.array(external_exports.string().max(100)).default([]),
+  speed: external_exports.number().int().min(0).max(200).default(30),
+  darkvision: external_exports.number().int().min(0).max(300).default(0),
   xp: count,
   hp: external_exports.object({ max: external_exports.number().int().min(1), current: count, temp: count }),
   hitDiceSpent: external_exports.object({ d6: count, d8: count, d10: count, d12: count }),
+  spellSlotsUsed: external_exports.array(count).max(9).default([]),
+  pactSlotsUsed: count.default(0),
   conditions: external_exports.array(external_exports.enum(LISTED_CONDITIONS)),
   exhaustion: external_exports.number().int().min(0).max(MAX_EXHAUSTION),
   deathSaves: external_exports.object({
@@ -35693,17 +35979,23 @@ var characterSchema = external_exports.object({
   updatedAt: external_exports.string()
 });
 var modifier = external_exports.number().int();
+var abilityNumbers = external_exports.object({
+  str: modifier,
+  dex: modifier,
+  con: modifier,
+  int: modifier,
+  wis: modifier,
+  cha: modifier
+});
+var slotUse = { max: external_exports.number().int(), used: external_exports.number().int(), remaining: external_exports.number().int() };
 var characterViewSchema = characterSchema.extend({
   level: external_exports.number().int(),
   proficiencyBonus: external_exports.number().int(),
-  modifiers: external_exports.object({
-    str: modifier,
-    dex: modifier,
-    con: modifier,
-    int: modifier,
-    wis: modifier,
-    cha: modifier
-  }),
+  modifiers: abilityNumbers,
+  savingThrowModifiers: abilityNumbers,
+  skillModifiers: external_exports.record(skillSchema, external_exports.number().int()),
+  passivePerception: external_exports.number().int(),
+  currentSpeed: external_exports.number().int().describe("Speed after Exhaustion"),
   levelForXp: external_exports.number().int().describe("Level the XP total reaches; may be above the current level"),
   bloodied: external_exports.boolean().describe("Half Hit Points or fewer"),
   dying: external_exports.boolean().describe("At 0 HP, not Stable and not dead: makes Death Saving Throws"),
@@ -35714,7 +36006,19 @@ var characterViewSchema = characterSchema.extend({
       spent: external_exports.number().int(),
       remaining: external_exports.number().int()
     })
-  )
+  ),
+  spellcasting: external_exports.object({
+    slots: external_exports.array(external_exports.object({ level: external_exports.number().int(), ...slotUse })),
+    pactMagic: external_exports.object({ slotLevel: external_exports.number().int(), ...slotUse }).nullable(),
+    classes: external_exports.array(
+      external_exports.object({
+        class: external_exports.string(),
+        ability: abilitySchema,
+        saveDc: external_exports.number().int(),
+        attackBonus: external_exports.number().int()
+      })
+    )
+  })
 });
 function totalLevel(character) {
   return character.classes.reduce((sum, entry) => sum + entry.level, 0);
@@ -35727,23 +36031,74 @@ function hitDiceTotals(character) {
 function isBloodied(character) {
   return character.hp.current * 2 <= character.hp.max;
 }
+function speciesHitPointsPerLevel(species) {
+  return species === void 0 ? 0 : findSpecies(species)?.hitPointsPerLevel ?? 0;
+}
+function computeHitPointMaximum(classes, constitution, bonusPerLevel = 0) {
+  const con = abilityModifier(constitution);
+  let total = 0;
+  let first = true;
+  for (const entry of classes) {
+    const data = findClass(entry.name);
+    if (data === void 0) {
+      throw new RuleError(
+        `"${entry.name}" is not an SRD 5.2.1 class, so its Hit Points can't be computed; give hpMax.`
+      );
+    }
+    for (let level = 0; level < entry.level; level++) {
+      const base = first ? data.level1HitPoints : data.fixedHitPointsPerLevel;
+      total += Math.max(1, base + con) + bonusPerLevel;
+      first = false;
+    }
+  }
+  return Math.max(1, total);
+}
+function unique(values) {
+  return [...new Set(values)];
+}
 function newCharacter(input2, id, now2) {
-  const level = totalLevel(input2);
+  const classes = input2.classes.map((entry) => {
+    const data = findClass(entry.name);
+    const hitDie = data?.hitDie ?? entry.hitDie;
+    if (hitDie === void 0) {
+      throw new RuleError(
+        `"${entry.name}" is not an SRD 5.2.1 class; give its hitDie (6, 8, 10 or 12).`
+      );
+    }
+    return {
+      name: data?.name ?? entry.name,
+      level: entry.level,
+      hitDie,
+      ...entry.subclass ? { subclass: entry.subclass } : {}
+    };
+  });
+  const level = totalLevel({ classes });
   if (level > MAX_LEVEL) {
     throw new RuleError(`A character's total level can't exceed ${MAX_LEVEL} (got ${level}).`);
   }
+  const species = input2.species === void 0 ? void 0 : findSpecies(input2.species);
+  const background = input2.background === void 0 ? void 0 : findBackground(input2.background);
+  const startingClass = classes[0] === void 0 ? void 0 : findClass(classes[0].name);
+  const hpMax = input2.hpMax ?? computeHitPointMaximum(classes, input2.abilities.con, species?.hitPointsPerLevel ?? 0);
   return characterSchema.parse({
     schemaVersion: 1,
     id,
     name: input2.name,
     edition: "2024",
-    species: input2.species,
-    background: input2.background,
-    classes: input2.classes,
+    species: species?.name ?? input2.species,
+    background: background?.name ?? input2.background,
+    classes,
     abilities: input2.abilities,
+    savingThrows: input2.savingThrows ?? [...startingClass?.savingThrows ?? []],
+    skills: unique([...input2.skills ?? [], ...background?.skills ?? []]),
+    feats: unique([...input2.feats ?? [], ...background ? [background.feat] : []]),
+    speed: input2.speed ?? species?.speed ?? 30,
+    darkvision: input2.darkvision ?? species?.darkvision ?? 0,
     xp: input2.xp ?? 0,
-    hp: { max: input2.hpMax, current: input2.hpMax, temp: 0 },
+    hp: { max: hpMax, current: hpMax, temp: 0 },
     hitDiceSpent: { d6: 0, d8: 0, d10: 0, d12: 0 },
+    spellSlotsUsed: [],
+    pactSlotsUsed: 0,
     conditions: [],
     exhaustion: 0,
     deathSaves: { successes: 0, failures: 0 },
@@ -35754,10 +36109,21 @@ function newCharacter(input2, id, now2) {
     updatedAt: now2
   });
 }
+function abilityRecord(value) {
+  return Object.fromEntries(ABILITIES.map((ability) => [ability, value(ability)]));
+}
 function viewCharacter(character) {
   const level = totalLevel(character);
-  const modifiers = Object.fromEntries(
-    ABILITIES.map((ability) => [ability, abilityModifier(character.abilities[ability])])
+  const bonus = proficiencyBonus(Math.min(level, MAX_LEVEL));
+  const modifiers = abilityRecord((ability) => abilityModifier(character.abilities[ability]));
+  const savingThrowModifiers = abilityRecord(
+    (ability) => modifiers[ability] + (character.savingThrows.includes(ability) ? bonus : 0)
+  );
+  const skillModifiers = Object.fromEntries(
+    SKILLS.map((skill) => [
+      skill,
+      modifiers[SKILL_ABILITIES[skill]] + (character.skills.includes(skill) ? bonus : 0)
+    ])
   );
   const totals = hitDiceTotals(character);
   const hitDice = HIT_DICE.filter((die) => totals[`d${die}`] > 0).map((die) => {
@@ -35765,15 +36131,42 @@ function viewCharacter(character) {
     const spent = Math.min(total, character.hitDiceSpent[`d${die}`]);
     return { die, total, spent, remaining: total - spent };
   });
+  const slots = spellSlotMaxima(character.classes).map((max, index) => {
+    const used = Math.min(max, character.spellSlotsUsed[index] ?? 0);
+    return { level: index + 1, max, used, remaining: max - used };
+  });
+  const pact = pactMagicSlots(character.classes);
+  const pactUsed = pact === void 0 ? 0 : Math.min(pact.slots, character.pactSlotsUsed);
+  const casterClasses = character.classes.flatMap((entry) => {
+    const ability = findClass(entry.name)?.spellcasting?.ability;
+    if (ability === void 0) return [];
+    return [
+      {
+        class: entry.name,
+        ability,
+        saveDc: 8 + modifiers[ability] + bonus,
+        attackBonus: modifiers[ability] + bonus
+      }
+    ];
+  });
   return {
     ...character,
     level,
-    proficiencyBonus: proficiencyBonus(Math.min(level, MAX_LEVEL)),
+    proficiencyBonus: bonus,
     modifiers,
+    savingThrowModifiers,
+    skillModifiers,
+    passivePerception: 10 + skillModifiers.perception,
+    currentSpeed: Math.max(0, character.speed - 5 * character.exhaustion),
     levelForXp: levelForXp(character.xp),
     bloodied: !character.dead && isBloodied(character),
     dying: character.hp.current === 0 && !character.stable && !character.dead,
-    hitDice
+    hitDice,
+    spellcasting: {
+      slots,
+      pactMagic: pact === void 0 ? null : { slotLevel: pact.slotLevel, max: pact.slots, used: pactUsed, remaining: pact.slots - pactUsed },
+      classes: casterClasses
+    }
   };
 }
 function hpSummary(character) {
@@ -36457,6 +36850,220 @@ function stabilize(character) {
   };
 }
 
+// src/rules/checks.ts
+var FAILS_STR_DEX_SAVES = ["paralyzed", "petrified", "stunned", "unconscious"];
+function signed(value) {
+  return value < 0 ? `${value}` : `+${value}`;
+}
+function d20Test(character, input2, roller) {
+  assertAlive(character);
+  if (input2.kind === "skill" && input2.skill === void 0) throw new RuleError("A skill check needs a skill.");
+  if (input2.kind !== "skill" && input2.ability === void 0) {
+    throw new RuleError(`An ${input2.kind === "save" ? "saving throw" : "ability check"} needs an ability.`);
+  }
+  const skill = input2.kind === "skill" ? input2.skill ?? null : null;
+  const ability = input2.ability ?? (skill === null ? "str" : SKILL_ABILITIES[skill]);
+  let test = `${ABILITY_NAMES[ability]} check`;
+  if (input2.kind === "save") test = `${ABILITY_NAMES[ability]} saving throw`;
+  if (skill !== null) test = `${ABILITY_NAMES[ability]} (${skillName(skill)}) check`;
+  const proficient = input2.kind === "save" ? character.savingThrows.includes(ability) : skill !== null && character.skills.includes(skill);
+  const modifiers = {
+    ability: abilityModifier(character.abilities[ability]),
+    proficiency: proficient ? proficiencyBonus(Math.min(totalLevel(character), MAX_LEVEL)) : 0,
+    exhaustion: character.exhaustion > 0 ? -2 * character.exhaustion : 0,
+    bonus: input2.bonus ?? 0
+  };
+  const dc = input2.dc ?? null;
+  const notes = [];
+  if (input2.kind === "save" && (ability === "str" || ability === "dex")) {
+    const failing = character.conditions.filter((condition) => FAILS_STR_DEX_SAVES.includes(condition));
+    if (failing.length > 0) {
+      notes.push(
+        `${failing.map(conditionName).join(", ")}: automatically fails Strength and Dexterity saving throws.`
+      );
+      return {
+        test,
+        ability,
+        skill,
+        proficient,
+        modifiers,
+        automaticFailure: true,
+        total: null,
+        dc,
+        success: dc === null ? null : false,
+        roll: null,
+        notes
+      };
+    }
+  }
+  let disadvantage = input2.disadvantage ?? false;
+  if (input2.kind === "save" && ability === "dex" && character.conditions.includes("restrained")) {
+    disadvantage = true;
+    notes.push("Restrained: Disadvantage on Dexterity saving throws.");
+  }
+  if (input2.kind !== "save" && character.conditions.includes("poisoned")) {
+    disadvantage = true;
+    notes.push("Poisoned: Disadvantage on ability checks.");
+  }
+  if (input2.kind !== "save" && character.conditions.includes("frightened")) {
+    notes.push(
+      "Frightened: Disadvantage on ability checks while the source of fear is within line of sight (not applied automatically)."
+    );
+  }
+  if (character.exhaustion > 0) {
+    notes.push(`Exhaustion level ${character.exhaustion}: ${modifiers.exhaustion} to the roll.`);
+  }
+  const advantage = input2.advantage ?? false;
+  let mode = "normal";
+  if (advantage && disadvantage) notes.push("Advantage and Disadvantage cancel out.");
+  else if (advantage) mode = "advantage";
+  else if (disadvantage) mode = "disadvantage";
+  const parts = [modifiers.ability, modifiers.proficiency, modifiers.exhaustion, modifiers.bonus].filter((value) => value !== 0).map(signed);
+  const result = roll(`1d20${parts.join("")}`, { mode, roller });
+  return {
+    test,
+    ability,
+    skill,
+    proficient,
+    modifiers,
+    automaticFailure: false,
+    total: result.total,
+    dc,
+    success: dc === null ? null : result.total >= dc,
+    roll: result,
+    notes
+  };
+}
+
+// src/rules/leveling.ts
+function sameClass(a, b) {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+function assertMulticlassPrerequisites(character, newClass) {
+  const missing = [];
+  for (const name of [newClass, ...character.classes.map((entry) => entry.name)]) {
+    const data = findClass(name);
+    if (data === void 0) continue;
+    const scores = data.primaryAbilities.map((ability) => character.abilities[ability]);
+    const met = data.primaryAbilityRule === "any" ? scores.some((value) => value >= 13) : scores.every((value) => value >= 13);
+    if (!met) {
+      const joiner = data.primaryAbilityRule === "any" ? " or " : " and ";
+      missing.push(`${data.name} needs ${data.primaryAbilities.map((a) => ABILITY_NAMES[a]).join(joiner)} 13+`);
+    }
+  }
+  if (missing.length > 0) {
+    throw new RuleError(`${character.name} can't multiclass into ${newClass}: ${missing.join("; ")}.`);
+  }
+}
+function slotSummary(maxima) {
+  return maxima.map((count2, index) => `${count2}x level ${index + 1}`).join(", ");
+}
+function levelUp(character, className, method, roller, customHitDie) {
+  assertAlive(character);
+  const before = totalLevel(character);
+  if (before >= MAX_LEVEL) throw new RuleError(`${character.name} is already level ${MAX_LEVEL}.`);
+  const next = structuredClone(character);
+  const data = findClass(className);
+  const events = [];
+  let entry = next.classes.find((existing) => sameClass(existing.name, className));
+  if (entry === void 0) {
+    assertMulticlassPrerequisites(character, data?.name ?? className);
+    const hitDie = data?.hitDie ?? customHitDie;
+    if (hitDie === void 0) {
+      throw new RuleError(`"${className}" is not an SRD 5.2.1 class; give its hitDie (6, 8, 10 or 12).`);
+    }
+    entry = { name: data?.name ?? className, level: 0, hitDie };
+    next.classes.push(entry);
+    events.push(`Multiclasses into ${entry.name}; saving throw proficiencies stay those of the first class.`);
+  }
+  entry.level += 1;
+  const con = abilityModifier(next.abilities.con);
+  let roll2 = null;
+  let base;
+  if (method === "roll") {
+    roll2 = rollDie(roller, entry.hitDie);
+    base = roll2;
+  } else {
+    base = data?.fixedHitPointsPerLevel ?? entry.hitDie / 2 + 1;
+  }
+  const fromDie = Math.max(1, base + con);
+  const bonus = speciesHitPointsPerLevel(next.species);
+  const gained = fromDie + bonus;
+  next.hp.max += gained;
+  if (!next.dead) next.hp.current += gained;
+  const level = before + 1;
+  const how = method === "roll" ? `rolled ${roll2} on a d${entry.hitDie}` : `fixed ${base}`;
+  events.unshift(`${next.name} reaches character level ${level} (${entry.name} ${entry.level}).`);
+  events.push(
+    `Hit Points +${gained}: ${how} ${formatModifier(con)} Constitution${bonus > 0 ? ` +${bonus} Dwarven Toughness` : ""} (${hpSummary(next)}). Gains one d${entry.hitDie} Hit Point Die.`
+  );
+  if (proficiencyBonus(level) !== proficiencyBonus(before)) {
+    events.push(`Proficiency Bonus rises to +${proficiencyBonus(level)}.`);
+  }
+  const slotsBefore = spellSlotMaxima(character.classes);
+  const slotsAfter = spellSlotMaxima(next.classes);
+  if (slotsAfter.join() !== slotsBefore.join()) events.push(`Spell slots: ${slotSummary(slotsAfter)}.`);
+  const pactBefore = pactMagicSlots(character.classes);
+  const pactAfter = pactMagicSlots(next.classes);
+  if (pactAfter && (pactAfter.slots !== pactBefore?.slots || pactAfter.slotLevel !== pactBefore?.slotLevel)) {
+    events.push(`Pact Magic: ${pactAfter.slots} slots of level ${pactAfter.slotLevel}.`);
+  }
+  if (next.xp > 0 && levelForXp(next.xp) < level) {
+    events.push(`Note: ${next.xp} XP is below the threshold for level ${level}.`);
+  }
+  events.push(`Check the ${entry.name} Features table for the features of ${entry.name} level ${entry.level}.`);
+  return { character: next, events, hitPointsGained: gained, roll: roll2 };
+}
+
+// src/rules/spell-slots.ts
+function normalized(used) {
+  return Array.from({ length: 9 }, (_, index) => used[index] ?? 0);
+}
+function changeSpellSlot(character, action, level, pact = false) {
+  assertAlive(character);
+  const next = structuredClone(character);
+  if (pact) {
+    const slots = pactMagicSlots(next.classes);
+    if (slots === void 0) throw new RuleError(`${next.name} has no Pact Magic spell slots.`);
+    if (action === "expend") {
+      if (next.pactSlotsUsed >= slots.slots) {
+        throw new RuleError(`${next.name} has no Pact Magic slots left (${slots.slots} of ${slots.slots} used).`);
+      }
+      next.pactSlotsUsed += 1;
+    } else {
+      if (next.pactSlotsUsed === 0) throw new RuleError(`${next.name} has no expended Pact Magic slots.`);
+      next.pactSlotsUsed -= 1;
+    }
+    const left2 = slots.slots - next.pactSlotsUsed;
+    const verb2 = action === "expend" ? "Expends" : "Regains";
+    return {
+      character: next,
+      events: [`${verb2} a level ${slots.slotLevel} Pact Magic slot (${left2} of ${slots.slots} left).`]
+    };
+  }
+  if (!Number.isInteger(level) || level < 1 || level > 9) {
+    throw new RuleError(`Spell slot level must be 1 to 9 (got ${level}).`);
+  }
+  const max = spellSlotMaxima(next.classes)[level - 1] ?? 0;
+  if (max === 0) {
+    const hint = pactMagicSlots(next.classes) ? " Use pact for Pact Magic slots." : "";
+    throw new RuleError(`${next.name} has no level ${level} spell slots.${hint}`);
+  }
+  const used = normalized(next.spellSlotsUsed);
+  const current = used[level - 1] ?? 0;
+  if (action === "expend" && current >= max) {
+    throw new RuleError(`${next.name} has no level ${level} spell slots left (${max} of ${max} used).`);
+  }
+  if (action === "regain" && current === 0) {
+    throw new RuleError(`${next.name} has no expended level ${level} spell slots.`);
+  }
+  used[level - 1] = current + (action === "expend" ? 1 : -1);
+  next.spellSlotsUsed = used;
+  const left = max - (used[level - 1] ?? 0);
+  const verb = action === "expend" ? "Expends" : "Regains";
+  return { character: next, events: [`${verb} a level ${level} spell slot (${left} of ${max} left).`] };
+}
+
 // src/rules/rest.ts
 function assertCanRest(character, rest) {
   assertAlive(character);
@@ -36497,6 +37104,10 @@ function shortRest(character, hitDice, roller, die) {
     );
   }
   if (hitDice === 0) events.push(`Short Rest finished without spending Hit Point Dice.`);
+  if (next.pactSlotsUsed > 0) {
+    events.push(`Regains ${plural2(next.pactSlotsUsed, "expended Pact Magic slot")}.`);
+    next.pactSlotsUsed = 0;
+  }
   return { character: next, events, rolls };
 }
 function longRest(character) {
@@ -36521,7 +37132,17 @@ function longRest(character) {
       next.exhaustion === 0 ? `Exhaustion ends.` : `Exhaustion drops to level ${next.exhaustion}.`
     );
   }
+  const usedSlots = next.spellSlotsUsed.reduce((sum, value) => sum + value, 0);
+  if (usedSlots > 0) events.push(`Regains ${plural2(usedSlots, "expended spell slot")}.`);
+  next.spellSlotsUsed = [];
+  if (next.pactSlotsUsed > 0) {
+    events.push(`Regains ${plural2(next.pactSlotsUsed, "expended Pact Magic slot")}.`);
+    next.pactSlotsUsed = 0;
+  }
   return { character: next, events };
+}
+function plural2(count2, noun) {
+  return `${count2} ${noun}${count2 === 1 ? "" : "s"}`;
 }
 
 // src/rules/status.ts
@@ -36591,6 +37212,85 @@ function updateCharacter(character, update) {
   return { character: next, events };
 }
 
+// src/tools/dice.ts
+var sign = external_exports.union([external_exports.literal(1), external_exports.literal(-1)]);
+var diceTermOutput = external_exports.object({
+  kind: external_exports.literal("dice"),
+  notation: external_exports.string(),
+  sign,
+  sides: external_exports.number().int(),
+  rolls: external_exports.array(external_exports.number().int()),
+  kept: external_exports.array(external_exports.number().int()),
+  dropped: external_exports.array(external_exports.number().int()),
+  subtotal: external_exports.number().int()
+});
+var constantTermOutput = external_exports.object({
+  kind: external_exports.literal("constant"),
+  notation: external_exports.string(),
+  sign,
+  value: external_exports.number().int(),
+  subtotal: external_exports.number().int()
+});
+var rollInput = external_exports.object({
+  expression: external_exports.string().min(1).max(200).describe("Dice expression, for example 1d20+5, 2d6+3, 4d6kh3, 8d6 or d%"),
+  advantage: external_exports.boolean().optional().describe("Roll the expression's single 1d20 twice and keep the higher result"),
+  disadvantage: external_exports.boolean().optional().describe("Roll the expression's single 1d20 twice and keep the lower result"),
+  reason: external_exports.string().max(200).optional().describe("What the roll is for, for example 'Stealth check' or 'Longsword damage'")
+});
+var rollOutput = external_exports.object({
+  expression: external_exports.string().describe("Canonical notation that was rolled"),
+  mode: external_exports.enum(["normal", "advantage", "disadvantage"]),
+  total: external_exports.number().int(),
+  breakdown: external_exports.string().describe("Every die in order; dropped dice in parentheses"),
+  terms: external_exports.array(external_exports.discriminatedUnion("kind", [diceTermOutput, constantTermOutput])),
+  d20: external_exports.object({ natural: external_exports.number().int(), isNatural20: external_exports.boolean(), isNatural1: external_exports.boolean() }).optional().describe("The single d20 that decided the roll, when there is exactly one"),
+  reason: external_exports.string().optional(),
+  note: external_exports.string().optional()
+});
+var ROLL_DESCRIPTION = [
+  "Roll dice for a Dungeons & Dragons game and return every die.",
+  "Use it for every roll: attacks, ability checks, saving throws, damage, initiative, ability scores.",
+  "Never invent, estimate or reuse a dice result; call this tool instead.",
+  "Notation: NdM (2d6), modifiers (1d20+5), keep or drop (4d6kh3, 2d20kl1, 4d6dl1), d% for 1d100.",
+  "For advantage or disadvantage, pass the plain expression (1d20+5) and set the flag."
+].join(" ");
+function registerDiceTools(server, roller) {
+  server.registerTool(
+    "roll",
+    {
+      title: "Roll dice",
+      description: ROLL_DESCRIPTION,
+      inputSchema: rollInput,
+      outputSchema: rollOutput,
+      annotations: { readOnlyHint: true, openWorldHint: false }
+    },
+    async ({ expression, advantage = false, disadvantage = false, reason }) => {
+      const cancelled = advantage && disadvantage;
+      let mode = "normal";
+      if (!cancelled && advantage) mode = "advantage";
+      if (!cancelled && disadvantage) mode = "disadvantage";
+      try {
+        const result = roll(expression, { mode, roller });
+        const note = cancelled ? "Advantage and disadvantage cancel out, so the d20 was rolled once." : void 0;
+        const lines = [`${reason ? `${reason}: ` : ""}${result.breakdown}`];
+        if (result.d20?.isNatural20) lines.push("Natural 20 on the d20.");
+        if (result.d20?.isNatural1) lines.push("Natural 1 on the d20.");
+        if (note) lines.push(note);
+        return {
+          content: [textBlock(lines.join("\n"))],
+          structuredContent: {
+            ...result,
+            ...reason ? { reason } : {},
+            ...note ? { note } : {}
+          }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+}
+
 // src/tools/character.ts
 var campaignId = external_exports.string().describe("Campaign id from campaign_list or campaign_create");
 var characterId = external_exports.string().describe("Character id from character_list or character_create");
@@ -36632,15 +37332,27 @@ function registerCharacterTools(server, store, roller) {
     "character_create",
     {
       title: "Create a character",
-      description: "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). Give each class with its level and Hit Point Die, the six ability scores and the Hit Point maximum. Returns the sheet with level, modifiers, Proficiency Bonus and Hit Point Dice.",
+      description: "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). For the 12 SRD classes the engine fills in the Hit Point Die, saving throw proficiencies, spell slots and, when hpMax is left out, the Hit Point maximum (level 1 Hit Points of the first class, then the fixed value per level). The SRD backgrounds (Acolyte, Criminal, Sage, Soldier) add their skills and origin feat; the SRD species set Speed, Darkvision and Dwarven Toughness. Pass the final ability scores, after background increases. Use English class, species and background names.",
       inputSchema: external_exports.object({
         campaign: campaignId,
         name: external_exports.string().min(1).max(100),
-        classes: external_exports.array(classEntrySchema).min(1).max(12).describe("Class levels, for example [{ name: 'Fighter', level: 3, hitDie: 10 }]"),
+        classes: external_exports.array(
+          external_exports.object({
+            name: external_exports.string().min(1).max(50).describe("Class name, for example 'Fighter'"),
+            level: external_exports.number().int().min(1).max(20),
+            hitDie: hitDieSchema.optional().describe("Only for classes outside the SRD"),
+            subclass: external_exports.string().max(80).optional()
+          })
+        ).min(1).max(12).describe("Class levels, starting class first, for example [{ name: 'Fighter', level: 3 }]"),
         abilities: abilityScoresSchema.describe("Final ability scores, 1 to 30"),
-        hpMax: external_exports.number().int().min(1).max(999).describe("Hit Point maximum"),
+        hpMax: external_exports.number().int().min(1).max(999).optional().describe("Leave out to compute it for SRD classes"),
         species: external_exports.string().max(100).optional(),
         background: external_exports.string().max(100).optional(),
+        skills: external_exports.array(skillSchema).optional().describe("Skill proficiencies chosen from the class or species"),
+        savingThrows: external_exports.array(abilitySchema).optional().describe("Only for a starting class outside the SRD"),
+        feats: external_exports.array(external_exports.string().max(100)).optional(),
+        speed: external_exports.number().int().min(0).max(200).optional().describe("Only for species outside the SRD"),
+        darkvision: external_exports.number().int().min(0).max(300).optional(),
         xp: external_exports.number().int().min(0).optional(),
         notes: external_exports.string().max(4e3).optional()
       }),
@@ -36660,6 +37372,11 @@ function registerCharacterTools(server, store, roller) {
               hpMax: input2.hpMax,
               species: input2.species,
               background: input2.background,
+              skills: input2.skills,
+              savingThrows: input2.savingThrows,
+              feats: input2.feats,
+              speed: input2.speed,
+              darkvision: input2.darkvision,
               xp: input2.xp,
               notes: input2.notes
             },
@@ -36902,7 +37619,7 @@ function registerCharacterTools(server, store, roller) {
     "character_rest",
     {
       title: "Finish a rest",
-      description: "Finish a Short Rest (spend Hit Point Dice: each die plus the Constitution modifier, at least 1 HP per die, larger dice first) or a Long Rest (all Hit Points and spent Hit Point Dice back, temporary Hit Points end, Exhaustion drops by 1). Both need at least 1 HP. Spell slots and class features are not tracked yet.",
+      description: "Finish a Short Rest (spend Hit Point Dice: each die plus the Constitution modifier, at least 1 HP per die, larger dice first; Pact Magic slots return) or a Long Rest (all Hit Points, spent Hit Point Dice and spell slots back, temporary Hit Points end, Exhaustion drops by 1). Both need at least 1 HP. Other class features that recharge on a rest are not tracked yet.",
       inputSchema: external_exports.object({
         campaign: campaignId,
         character: characterId,
@@ -36966,78 +37683,142 @@ function registerCharacterTools(server, store, roller) {
       }
     }
   );
-}
-
-// src/tools/dice.ts
-var sign = external_exports.union([external_exports.literal(1), external_exports.literal(-1)]);
-var diceTermOutput = external_exports.object({
-  kind: external_exports.literal("dice"),
-  notation: external_exports.string(),
-  sign,
-  sides: external_exports.number().int(),
-  rolls: external_exports.array(external_exports.number().int()),
-  kept: external_exports.array(external_exports.number().int()),
-  dropped: external_exports.array(external_exports.number().int()),
-  subtotal: external_exports.number().int()
-});
-var constantTermOutput = external_exports.object({
-  kind: external_exports.literal("constant"),
-  notation: external_exports.string(),
-  sign,
-  value: external_exports.number().int(),
-  subtotal: external_exports.number().int()
-});
-var rollInput = external_exports.object({
-  expression: external_exports.string().min(1).max(200).describe("Dice expression, for example 1d20+5, 2d6+3, 4d6kh3, 8d6 or d%"),
-  advantage: external_exports.boolean().optional().describe("Roll the expression's single 1d20 twice and keep the higher result"),
-  disadvantage: external_exports.boolean().optional().describe("Roll the expression's single 1d20 twice and keep the lower result"),
-  reason: external_exports.string().max(200).optional().describe("What the roll is for, for example 'Stealth check' or 'Longsword damage'")
-});
-var rollOutput = external_exports.object({
-  expression: external_exports.string().describe("Canonical notation that was rolled"),
-  mode: external_exports.enum(["normal", "advantage", "disadvantage"]),
-  total: external_exports.number().int(),
-  breakdown: external_exports.string().describe("Every die in order; dropped dice in parentheses"),
-  terms: external_exports.array(external_exports.discriminatedUnion("kind", [diceTermOutput, constantTermOutput])),
-  d20: external_exports.object({ natural: external_exports.number().int(), isNatural20: external_exports.boolean(), isNatural1: external_exports.boolean() }).optional().describe("The single d20 that decided the roll, when there is exactly one"),
-  reason: external_exports.string().optional(),
-  note: external_exports.string().optional()
-});
-var ROLL_DESCRIPTION = [
-  "Roll dice for a Dungeons & Dragons game and return every die.",
-  "Use it for every roll: attacks, ability checks, saving throws, damage, initiative, ability scores.",
-  "Never invent, estimate or reuse a dice result; call this tool instead.",
-  "Notation: NdM (2d6), modifiers (1d20+5), keep or drop (4d6kh3, 2d20kl1, 4d6dl1), d% for 1d100.",
-  "For advantage or disadvantage, pass the plain expression (1d20+5) and set the flag."
-].join(" ");
-function registerDiceTools(server, roller) {
   server.registerTool(
-    "roll",
+    "character_level_up",
     {
-      title: "Roll dice",
-      description: ROLL_DESCRIPTION,
-      inputSchema: rollInput,
-      outputSchema: rollOutput,
-      annotations: { readOnlyHint: true, openWorldHint: false }
+      title: "Level up a character",
+      description: "Add one level in a class (2024 rules). The engine rolls the Hit Die or uses the class's fixed value, adds the Constitution modifier (minimum 1) and Dwarven Toughness, and updates Hit Point Dice, Proficiency Bonus and spell slots. A level in a new class checks the multiclassing prerequisite (13+ in the primary abilities). Class features are not applied; read them in the class's features table.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        class: external_exports.string().min(1).max(50).describe("Class to gain a level in, for example 'Wizard'"),
+        hitPoints: external_exports.enum(["fixed", "roll"]).describe("Take the fixed value or roll the Hit Die"),
+        hitDie: hitDieSchema.optional().describe("Only for a new class outside the SRD")
+      }),
+      outputSchema: outcomeOutput.extend({
+        hitPointsGained: external_exports.number().int(),
+        roll: external_exports.number().int().nullable()
+      }),
+      annotations: changes
     },
-    async ({ expression, advantage = false, disadvantage = false, reason }) => {
-      const cancelled = advantage && disadvantage;
-      let mode = "normal";
-      if (!cancelled && advantage) mode = "advantage";
-      if (!cancelled && disadvantage) mode = "disadvantage";
+    async ({ campaign, character, class: className, hitPoints, hitDie }) => {
       try {
-        const result = roll(expression, { mode, roller });
-        const note = cancelled ? "Advantage and disadvantage cancel out, so the d20 was rolled once." : void 0;
-        const lines = [`${reason ? `${reason}: ` : ""}${result.breakdown}`];
-        if (result.d20?.isNatural20) lines.push("Natural 20 on the d20.");
-        if (result.d20?.isNatural1) lines.push("Natural 1 on the d20.");
-        if (note) lines.push(note);
+        const gained = { hitPoints: 0, roll: null };
+        const outcome = await commit(
+          "character_level_up",
+          campaign,
+          character,
+          (sheet) => {
+            const result2 = levelUp(sheet, className, hitPoints, roller, hitDie);
+            gained.hitPoints = result2.hitPointsGained;
+            gained.roll = result2.roll;
+            return result2;
+          },
+          { class: className, hitPoints }
+        );
+        const result = outcomeResult(outcome.character, outcome.events);
+        return {
+          ...result,
+          structuredContent: { ...result.structuredContent, hitPointsGained: gained.hitPoints, roll: gained.roll }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_spell_slot",
+    {
+      title: "Expend or regain a spell slot",
+      description: "Expend a spell slot when a character casts a spell with one, or regain one through a feature. Slots per level follow the class tables and the Multiclass Spellcaster table. Warlock Pact Magic slots are separate: set pact. Long Rests restore all slots; Short Rests restore Pact Magic slots.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        action: external_exports.enum(["expend", "regain"]),
+        level: external_exports.number().int().min(1).max(9).optional().describe("Spell slot level; not needed with pact"),
+        pact: external_exports.boolean().optional().describe("Use a Warlock Pact Magic slot")
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes
+    },
+    async ({ campaign, character, action, level, pact }) => {
+      try {
+        if (!pact && level === void 0) {
+          throw new RuleError("Give the spell slot level (1 to 9), or set pact for a Pact Magic slot.");
+        }
+        const outcome = await commit(
+          "character_spell_slot",
+          campaign,
+          character,
+          (sheet) => changeSpellSlot(sheet, action, level ?? 0, pact ?? false),
+          { action, level, pact }
+        );
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  const int2 = external_exports.number().int();
+  server.registerTool(
+    "character_check",
+    {
+      title: "Roll a character's check or saving throw",
+      description: "Roll an ability check, skill check or saving throw for a character with the engine's d20. Adds the ability modifier, the Proficiency Bonus when proficient, and the Exhaustion penalty. Applies Poisoned (Disadvantage on ability checks), Restrained (Disadvantage on Dexterity saves), and Paralyzed, Petrified, Stunned or Unconscious (automatic failure on Strength and Dexterity saves). With a DC it reports success when the total equals or exceeds it. Use it instead of the roll tool whenever a character makes a check or save.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        kind: external_exports.enum(["ability", "save", "skill"]),
+        ability: abilitySchema.optional().describe("Needed for ability checks and saves; overrides a skill's usual ability"),
+        skill: skillSchema.optional(),
+        dc: external_exports.number().int().min(1).max(40).optional(),
+        advantage: external_exports.boolean().optional(),
+        disadvantage: external_exports.boolean().optional(),
+        bonus: external_exports.number().int().min(-20).max(20).optional().describe("Situational modifier"),
+        reason: external_exports.string().max(200).optional()
+      }),
+      outputSchema: external_exports.object({
+        character: external_exports.string(),
+        test: external_exports.string(),
+        ability: abilitySchema,
+        skill: skillSchema.nullable(),
+        proficient: external_exports.boolean(),
+        modifiers: external_exports.object({ ability: int2, proficiency: int2, exhaustion: int2, bonus: int2 }),
+        automaticFailure: external_exports.boolean(),
+        total: int2.nullable(),
+        dc: int2.nullable(),
+        success: external_exports.boolean().nullable(),
+        roll: rollOutput.nullable(),
+        notes: external_exports.array(external_exports.string()),
+        reason: external_exports.string().optional()
+      }),
+      annotations: changes
+    },
+    async (input2) => {
+      try {
+        const sheet = await store.getCharacter(input2.campaign, input2.character);
+        const result = d20Test(sheet, input2, roller);
+        await store.appendLog(input2.campaign, {
+          tool: "character_check",
+          character: input2.character,
+          test: result.test,
+          total: result.total,
+          dc: result.dc,
+          success: result.success,
+          reason: input2.reason
+        });
+        const lines = [`${sheet.name}: ${result.test}${input2.reason ? ` (${input2.reason})` : ""}`];
+        if (result.roll !== null) lines.push(result.roll.breakdown);
+        if (result.success !== null) {
+          lines.push(`${result.success ? "Success" : "Failure"} against DC ${result.dc}.`);
+        }
+        lines.push(...result.notes);
         return {
           content: [textBlock(lines.join("\n"))],
           structuredContent: {
+            character: sheet.id,
             ...result,
-            ...reason ? { reason } : {},
-            ...note ? { note } : {}
+            ...input2.reason ? { reason: input2.reason } : {}
           }
         };
       } catch (error62) {

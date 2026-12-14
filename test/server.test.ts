@@ -68,14 +68,17 @@ describe("engine MCP server (built bundle)", () => {
       [
         "campaign_create",
         "campaign_list",
+        "character_check",
         "character_conditions",
         "character_create",
         "character_damage",
         "character_death_save",
         "character_get",
         "character_heal",
+        "character_level_up",
         "character_list",
         "character_rest",
+        "character_spell_slot",
         "character_stabilize",
         "character_temp_hp",
         "character_update",
@@ -176,6 +179,50 @@ describe("campaigns and characters", () => {
     const roll = (save.structuredContent as SheetOutput).roll ?? 0;
     expect(roll).toBeGreaterThanOrEqual(1);
     expect(roll).toBeLessThanOrEqual(20);
+  });
+
+  it("builds an SRD Wizard, rolls a check, spends a slot and levels up", async () => {
+    await client.callTool({ name: "campaign_create", arguments: { name: "Akademi" } });
+    const created = await client.callTool({
+      name: "character_create",
+      arguments: {
+        campaign: "akademi",
+        name: "Mira",
+        classes: [{ name: "Wizard", level: 3 }],
+        abilities: { str: 8, dex: 14, con: 12, int: 16, wis: 12, cha: 10 },
+        background: "Sage",
+        species: "Elf",
+      },
+    });
+    expect(created.isError).toBeFalsy();
+    const mira = (created.structuredContent as { character: Record<string, unknown> }).character;
+    expect(mira).toMatchObject({
+      hp: { max: 17, current: 17, temp: 0 },
+      skills: ["arcana", "history"],
+      darkvision: 60,
+      savingThrows: ["int", "wis"],
+    });
+
+    const check = await client.callTool({
+      name: "character_check",
+      arguments: { campaign: "akademi", character: "mira", kind: "skill", skill: "arcana", dc: 10 },
+    });
+    const result = check.structuredContent as { test: string; modifiers: { proficiency: number }; total: number };
+    expect(result.test).toBe("Intelligence (Arcana) check");
+    expect(result.modifiers.proficiency).toBe(2);
+    expect(result.total).toBeGreaterThanOrEqual(6);
+
+    const slot = await client.callTool({
+      name: "character_spell_slot",
+      arguments: { campaign: "akademi", character: "mira", action: "expend", level: 2 },
+    });
+    expect((slot.structuredContent as SheetOutput).events).toEqual(["Expends a level 2 spell slot (1 of 2 left)."]);
+
+    const up = await client.callTool({
+      name: "character_level_up",
+      arguments: { campaign: "akademi", character: "mira", class: "Wizard", hitPoints: "fixed" },
+    });
+    expect((up.structuredContent as { hitPointsGained: number }).hitPointsGained).toBe(5);
   });
 
   it("reports an unknown campaign as a tool error", async () => {
