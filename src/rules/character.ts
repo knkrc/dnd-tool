@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { findClass } from "../data/classes.js";
+import { findArmor } from "../data/equipment.js";
 import { findBackground, findSpecies } from "../data/origins.js";
 import {
   ABILITIES,
@@ -9,6 +10,7 @@ import {
   type Ability,
 } from "./abilities.js";
 import { MAX_LEVEL, levelForXp, proficiencyBonus } from "./advancement.js";
+import { armorClass } from "./armor.js";
 import { LISTED_CONDITIONS, MAX_EXHAUSTION } from "./conditions.js";
 import {
   applyBackgroundIncreases,
@@ -62,6 +64,10 @@ export const characterSchema = z.object({
   speed: z.number().int().min(0).max(200).default(30),
   darkvision: z.number().int().min(0).max(300).default(0),
   size: z.enum(["Medium", "Small"]).optional(),
+  armor: z.string().max(60).optional(),
+  shield: z.boolean().default(false),
+  acBonus: z.number().int().min(-10).max(10).default(0),
+  acOverride: z.number().int().min(0).max(40).optional(),
   alignment: z.string().max(40).optional(),
   languages: z.array(z.string().max(50)).default([]),
   equipment: z.array(z.string().max(120)).default([]),
@@ -107,6 +113,9 @@ export const characterViewSchema = characterSchema.extend({
   savingThrowModifiers: abilityNumbers,
   skillModifiers: z.record(skillSchema, z.number().int()),
   passivePerception: z.number().int(),
+  armorClass: z.number().int(),
+  armorClassBreakdown: z.string(),
+  armorNotes: z.array(z.string()),
   currentSpeed: z.number().int().describe("Speed after Exhaustion"),
   levelForXp: z.number().int().describe("Level the XP total reaches; may be above the current level"),
   bloodied: z.boolean().describe("Half Hit Points or fewer"),
@@ -215,6 +224,10 @@ export interface NewCharacter {
   startingEquipment?: { class?: string | undefined; background?: string | undefined } | undefined;
   equipment?: string[] | undefined;
   gp?: number | undefined;
+  /** Worn armor; by default the first SRD armor in the equipment. */
+  armor?: string | undefined;
+  /** By default true when the equipment includes a Shield. */
+  shield?: boolean | undefined;
   alignment?: string | undefined;
   xp?: number | undefined;
   notes?: string | undefined;
@@ -305,6 +318,8 @@ export function newCharacter(input: NewCharacter, id: string, now: string): Char
     speed: input.speed ?? species?.speed ?? 30,
     darkvision: input.darkvision ?? species?.darkvision ?? 0,
     size,
+    armor: input.armor ?? equipment.find((item) => findArmor(item) !== undefined),
+    shield: input.shield ?? equipment.includes("Shield"),
     alignment: input.alignment,
     languages: unique(["Common", ...(input.languages ?? [])]),
     equipment,
@@ -357,6 +372,7 @@ export function viewCharacter(character: Character): CharacterView {
     const used = Math.min(max, character.spellSlotsUsed[index] ?? 0);
     return { level: index + 1, max, used, remaining: max - used };
   });
+  const ac = armorClass(character);
   const pact = pactMagicSlots(character.classes);
   const pactUsed = pact === undefined ? 0 : Math.min(pact.slots, character.pactSlotsUsed);
   const casterClasses = character.classes.flatMap((entry) => {
@@ -380,6 +396,9 @@ export function viewCharacter(character: Character): CharacterView {
     savingThrowModifiers,
     skillModifiers,
     passivePerception: 10 + skillModifiers.perception,
+    armorClass: ac.value,
+    armorClassBreakdown: ac.breakdown,
+    armorNotes: ac.notes,
     currentSpeed: Math.max(0, character.speed - 5 * character.exhaustion),
     levelForXp: levelForXp(character.xp),
     bloodied: !character.dead && isBloodied(character),

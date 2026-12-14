@@ -16,6 +16,7 @@ import {
 } from "../rules/character.js";
 import { d20Test } from "../rules/checks.js";
 import { LISTED_CONDITIONS } from "../rules/conditions.js";
+import { equip } from "../rules/equip.js";
 import { RuleError } from "../rules/errors.js";
 import { levelUp } from "../rules/leveling.js";
 import { changeSpellSlot } from "../rules/spell-slots.js";
@@ -577,6 +578,39 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
           character,
           (sheet) => changeSpellSlot(sheet, action, level ?? 0, pact ?? false),
           { action, level, pact },
+        );
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "character_equip",
+    {
+      title: "Change armor and shield",
+      description:
+        "Put on or take off armor (SRD armor names, or 'none') and a Shield, or set an AC bonus or a fixed AC for things outside the SRD. Returns the new Armor Class with its breakdown: armor base plus Dexterity (up to 2 for medium armor, none for heavy), Unarmored Defense for Barbarians and Monks, +2 for a Shield.",
+      inputSchema: z.object({
+        campaign: campaignId,
+        character: characterId,
+        armor: z.string().max(60).optional().describe("For example 'Chain Mail', or 'none'"),
+        shield: z.boolean().optional(),
+        acBonus: z.number().int().min(-10).max(10).optional(),
+        acOverride: z.number().int().min(0).max(40).nullable().optional().describe("null removes the override"),
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes,
+    },
+    async ({ campaign, character, armor, shield, acBonus, acOverride }) => {
+      try {
+        const outcome = await commit(
+          "character_equip",
+          campaign,
+          character,
+          (sheet) => equip(sheet, { armor, shield, acBonus, acOverride }),
+          { armor, shield, acBonus, acOverride },
         );
         return outcomeResult(outcome.character, outcome.events);
       } catch (error) {

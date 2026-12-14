@@ -35567,327 +35567,15 @@ var DEFAULT_MAX_REQUEST_BODY_SIZE = 4 * 1024 * 1024;
 
 // src/campaign/store.ts
 import { randomBytes } from "node:crypto";
-import { appendFile, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-// src/data/classes.ts
-var CLASSES = [
-  {
-    name: "Barbarian",
-    hitDie: 12,
-    primaryAbilities: ["str"],
-    primaryAbilityRule: "all",
-    savingThrows: ["str", "con"],
-    level1HitPoints: 12,
-    fixedHitPointsPerLevel: 7,
-    skillChoices: { count: 2, from: ["animal-handling", "athletics", "intimidation", "nature", "perception", "survival"] },
-    startingEquipment: [{ option: "A", items: ["Greataxe", "4 Handaxes", "Explorer's Pack"], gp: 15 }, { option: "B", items: [], gp: 75 }]
-  },
-  {
-    name: "Bard",
-    hitDie: 8,
-    primaryAbilities: ["cha"],
-    primaryAbilityRule: "all",
-    savingThrows: ["dex", "cha"],
-    level1HitPoints: 8,
-    fixedHitPointsPerLevel: 5,
-    spellcasting: { kind: "full", ability: "cha" },
-    skillChoices: { count: 3, from: "any" },
-    startingEquipment: [{ option: "A", items: ["Leather Armor", "2 Daggers", "Musical Instrument of your choice", "Entertainer's Pack"], gp: 19 }, { option: "B", items: [], gp: 90 }]
-  },
-  {
-    name: "Cleric",
-    hitDie: 8,
-    primaryAbilities: ["wis"],
-    primaryAbilityRule: "all",
-    savingThrows: ["wis", "cha"],
-    level1HitPoints: 8,
-    fixedHitPointsPerLevel: 5,
-    spellcasting: { kind: "full", ability: "wis" },
-    skillChoices: { count: 2, from: ["history", "insight", "medicine", "persuasion", "religion"] },
-    startingEquipment: [{ option: "A", items: ["Chain Shirt", "Shield", "Mace", "Holy Symbol", "Priest's Pack"], gp: 7 }, { option: "B", items: [], gp: 110 }]
-  },
-  {
-    name: "Druid",
-    hitDie: 8,
-    primaryAbilities: ["wis"],
-    primaryAbilityRule: "all",
-    savingThrows: ["int", "wis"],
-    level1HitPoints: 8,
-    fixedHitPointsPerLevel: 5,
-    spellcasting: { kind: "full", ability: "wis" },
-    skillChoices: { count: 2, from: ["animal-handling", "arcana", "insight", "medicine", "nature", "perception", "religion", "survival"] },
-    startingEquipment: [{ option: "A", items: ["Leather Armor", "Shield", "Sickle", "Druidic Focus (Quarterstaff)", "Explorer's Pack", "Herbalism Kit"], gp: 9 }, { option: "B", items: [], gp: 50 }]
-  },
-  {
-    name: "Fighter",
-    hitDie: 10,
-    primaryAbilities: ["str", "dex"],
-    primaryAbilityRule: "any",
-    savingThrows: ["str", "con"],
-    level1HitPoints: 10,
-    fixedHitPointsPerLevel: 6,
-    skillChoices: { count: 2, from: ["acrobatics", "animal-handling", "athletics", "history", "insight", "intimidation", "persuasion", "perception", "survival"] },
-    startingEquipment: [{ option: "A", items: ["Chain Mail", "Greatsword", "Flail", "8 Javelins", "Dungeoneer's Pack"], gp: 4 }, { option: "B", items: ["Studded Leather Armor", "Scimitar", "Shortsword", "Longbow", "20 Arrows", "Quiver", "Dungeoneer's Pack"], gp: 11 }, { option: "C", items: [], gp: 155 }]
-  },
-  {
-    name: "Monk",
-    hitDie: 8,
-    primaryAbilities: ["dex", "wis"],
-    primaryAbilityRule: "all",
-    savingThrows: ["str", "dex"],
-    level1HitPoints: 8,
-    fixedHitPointsPerLevel: 5,
-    skillChoices: { count: 2, from: ["acrobatics", "athletics", "history", "insight", "religion", "stealth"] },
-    startingEquipment: [{ option: "A", items: ["Spear", "5 Daggers", "Artisan's Tools or Musical Instrument chosen for the tool proficiency", "Explorer's Pack"], gp: 11 }, { option: "B", items: [], gp: 50 }]
-  },
-  {
-    name: "Paladin",
-    hitDie: 10,
-    primaryAbilities: ["str", "cha"],
-    primaryAbilityRule: "all",
-    savingThrows: ["wis", "cha"],
-    level1HitPoints: 10,
-    fixedHitPointsPerLevel: 6,
-    spellcasting: { kind: "half", ability: "cha" },
-    skillChoices: { count: 2, from: ["athletics", "insight", "intimidation", "medicine", "persuasion", "religion"] },
-    startingEquipment: [{ option: "A", items: ["Chain Mail", "Shield", "Longsword", "6 Javelins", "Holy Symbol", "Priest's Pack"], gp: 9 }, { option: "B", items: [], gp: 150 }]
-  },
-  {
-    name: "Ranger",
-    hitDie: 10,
-    primaryAbilities: ["dex", "wis"],
-    primaryAbilityRule: "all",
-    savingThrows: ["str", "dex"],
-    level1HitPoints: 10,
-    fixedHitPointsPerLevel: 6,
-    spellcasting: { kind: "half", ability: "wis" },
-    skillChoices: { count: 3, from: ["animal-handling", "athletics", "insight", "investigation", "nature", "perception", "stealth", "survival"] },
-    startingEquipment: [{ option: "A", items: ["Studded Leather Armor", "Scimitar", "Shortsword", "Longbow", "20 Arrows", "Quiver", "Druidic Focus (sprig of mistletoe)", "Explorer's Pack"], gp: 7 }, { option: "B", items: [], gp: 150 }]
-  },
-  {
-    name: "Rogue",
-    hitDie: 8,
-    primaryAbilities: ["dex"],
-    primaryAbilityRule: "all",
-    savingThrows: ["dex", "int"],
-    level1HitPoints: 8,
-    fixedHitPointsPerLevel: 5,
-    skillChoices: { count: 4, from: ["acrobatics", "athletics", "deception", "insight", "intimidation", "investigation", "perception", "persuasion", "sleight-of-hand", "stealth"] },
-    startingEquipment: [{ option: "A", items: ["Leather Armor", "2 Daggers", "Shortsword", "Shortbow", "20 Arrows", "Quiver", "Thieves' Tools", "Burglar's Pack"], gp: 8 }, { option: "B", items: [], gp: 100 }]
-  },
-  {
-    name: "Sorcerer",
-    hitDie: 6,
-    primaryAbilities: ["cha"],
-    primaryAbilityRule: "all",
-    savingThrows: ["con", "cha"],
-    level1HitPoints: 6,
-    fixedHitPointsPerLevel: 4,
-    spellcasting: { kind: "full", ability: "cha" },
-    skillChoices: { count: 2, from: ["arcana", "deception", "insight", "intimidation", "persuasion", "religion"] },
-    startingEquipment: [{ option: "A", items: ["Spear", "2 Daggers", "Arcane Focus (crystal)", "Dungeoneer's Pack"], gp: 28 }, { option: "B", items: [], gp: 50 }]
-  },
-  {
-    name: "Warlock",
-    hitDie: 8,
-    primaryAbilities: ["cha"],
-    primaryAbilityRule: "all",
-    savingThrows: ["wis", "cha"],
-    level1HitPoints: 8,
-    fixedHitPointsPerLevel: 5,
-    spellcasting: { kind: "pact", ability: "cha" },
-    skillChoices: { count: 2, from: ["arcana", "deception", "history", "intimidation", "investigation", "nature", "religion"] },
-    startingEquipment: [{ option: "A", items: ["Leather Armor", "Sickle", "2 Daggers", "Arcane Focus (orb)", "Book (occult lore)", "Scholar's Pack"], gp: 15 }, { option: "B", items: [], gp: 100 }]
-  },
-  {
-    name: "Wizard",
-    hitDie: 6,
-    primaryAbilities: ["int"],
-    primaryAbilityRule: "all",
-    savingThrows: ["int", "wis"],
-    level1HitPoints: 6,
-    fixedHitPointsPerLevel: 4,
-    spellcasting: { kind: "full", ability: "int" },
-    skillChoices: { count: 2, from: ["arcana", "history", "insight", "investigation", "medicine", "nature", "religion"] },
-    startingEquipment: [{ option: "A", items: ["2 Daggers", "Arcane Focus (Quarterstaff)", "Robe", "Spellbook", "Scholar's Pack"], gp: 5 }, { option: "B", items: [], gp: 55 }]
-  }
-];
-function findClass(name) {
-  const key = name.trim().toLowerCase();
-  return CLASSES.find((entry) => entry.name.toLowerCase() === key);
-}
-
-// src/data/origins.ts
-var BACKGROUNDS = [
-  {
-    name: "Acolyte",
-    abilityScores: ["int", "wis", "cha"],
-    feat: "Magic Initiate (Cleric)",
-    skills: ["insight", "religion"],
-    tool: "Calligrapher's Supplies",
-    equipment: [
-      {
-        option: "A",
-        items: ["Calligrapher's Supplies", "Book (prayers)", "Holy Symbol", "Parchment (10 sheets)", "Robe"],
-        gp: 8
-      },
-      { option: "B", items: [], gp: 50 }
-    ]
-  },
-  {
-    name: "Criminal",
-    abilityScores: ["dex", "con", "int"],
-    feat: "Alert",
-    skills: ["sleight-of-hand", "stealth"],
-    tool: "Thieves' Tools",
-    equipment: [
-      { option: "A", items: ["2 Daggers", "Thieves' Tools", "Crowbar", "2 Pouches", "Traveler's Clothes"], gp: 16 },
-      { option: "B", items: [], gp: 50 }
-    ]
-  },
-  {
-    name: "Sage",
-    abilityScores: ["con", "int", "wis"],
-    feat: "Magic Initiate (Wizard)",
-    skills: ["arcana", "history"],
-    tool: "Calligrapher's Supplies",
-    equipment: [
-      {
-        option: "A",
-        items: ["Quarterstaff", "Calligrapher's Supplies", "Book (history)", "Parchment (8 sheets)", "Robe"],
-        gp: 8
-      },
-      { option: "B", items: [], gp: 50 }
-    ]
-  },
-  {
-    name: "Soldier",
-    abilityScores: ["str", "dex", "con"],
-    feat: "Savage Attacker",
-    skills: ["athletics", "intimidation"],
-    tool: "One kind of Gaming Set",
-    equipment: [
-      {
-        option: "A",
-        items: ["Spear", "Shortbow", "20 Arrows", "Gaming Set (same as above)", "Healer's Kit", "Quiver", "Traveler's Clothes"],
-        gp: 14
-      },
-      { option: "B", items: [], gp: 50 }
-    ]
-  }
-];
-var SPECIES = [
-  { name: "Dragonborn", sizes: ["Medium"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
-  { name: "Dwarf", sizes: ["Medium"], speed: 30, darkvision: 120, hitPointsPerLevel: 1 },
-  { name: "Elf", sizes: ["Medium"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
-  { name: "Gnome", sizes: ["Small"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
-  { name: "Goliath", sizes: ["Medium"], speed: 35, darkvision: 0, hitPointsPerLevel: 0 },
-  { name: "Halfling", sizes: ["Small"], speed: 30, darkvision: 0, hitPointsPerLevel: 0 },
-  { name: "Human", sizes: ["Medium", "Small"], speed: 30, darkvision: 0, hitPointsPerLevel: 0 },
-  { name: "Orc", sizes: ["Medium"], speed: 30, darkvision: 120, hitPointsPerLevel: 0 },
-  { name: "Tiefling", sizes: ["Medium", "Small"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 }
-];
-var STANDARD_LANGUAGES = [
-  { language: "Common Sign Language", roll: [1, 1] },
-  { language: "Draconic", roll: [2, 2] },
-  { language: "Dwarvish", roll: [3, 4] },
-  { language: "Elvish", roll: [5, 6] },
-  { language: "Giant", roll: [7, 7] },
-  { language: "Gnomish", roll: [8, 8] },
-  { language: "Goblin", roll: [9, 9] },
-  { language: "Halfling", roll: [10, 11] },
-  { language: "Orc", roll: [12, 12] }
-];
-function byName(entries, name) {
-  const key = name.trim().toLowerCase();
-  return entries.find((entry) => entry.name.toLowerCase() === key);
-}
-function findBackground(name) {
-  return byName(BACKGROUNDS, name);
-}
-function findSpecies(name) {
-  return byName(SPECIES, name);
-}
-
-// src/rules/abilities.ts
-var ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
-var ABILITY_NAMES = {
-  str: "Strength",
-  dex: "Dexterity",
-  con: "Constitution",
-  int: "Intelligence",
-  wis: "Wisdom",
-  cha: "Charisma"
-};
-var MIN_ABILITY_SCORE = 1;
-var MAX_ABILITY_SCORE = 30;
-function abilityModifier(score2) {
-  return Math.floor((score2 - 10) / 2);
-}
-function formatModifier(modifier2) {
-  return modifier2 < 0 ? `-${Math.abs(modifier2)}` : `+${modifier2}`;
-}
-
-// src/rules/advancement.ts
-var ADVANCEMENT = [
-  { level: 1, xp: 0, proficiencyBonus: 2 },
-  { level: 2, xp: 300, proficiencyBonus: 2 },
-  { level: 3, xp: 900, proficiencyBonus: 2 },
-  { level: 4, xp: 2700, proficiencyBonus: 2 },
-  { level: 5, xp: 6500, proficiencyBonus: 3 },
-  { level: 6, xp: 14e3, proficiencyBonus: 3 },
-  { level: 7, xp: 23e3, proficiencyBonus: 3 },
-  { level: 8, xp: 34e3, proficiencyBonus: 3 },
-  { level: 9, xp: 48e3, proficiencyBonus: 4 },
-  { level: 10, xp: 64e3, proficiencyBonus: 4 },
-  { level: 11, xp: 85e3, proficiencyBonus: 4 },
-  { level: 12, xp: 1e5, proficiencyBonus: 4 },
-  { level: 13, xp: 12e4, proficiencyBonus: 5 },
-  { level: 14, xp: 14e4, proficiencyBonus: 5 },
-  { level: 15, xp: 165e3, proficiencyBonus: 5 },
-  { level: 16, xp: 195e3, proficiencyBonus: 5 },
-  { level: 17, xp: 225e3, proficiencyBonus: 6 },
-  { level: 18, xp: 265e3, proficiencyBonus: 6 },
-  { level: 19, xp: 305e3, proficiencyBonus: 6 },
-  { level: 20, xp: 355e3, proficiencyBonus: 6 }
-];
-var MAX_LEVEL = 20;
-function proficiencyBonus(level) {
-  const row = ADVANCEMENT[level - 1];
-  if (row === void 0) {
-    throw new RangeError(`Character level must be 1 to ${MAX_LEVEL} (got ${level}).`);
-  }
-  return row.proficiencyBonus;
-}
-function levelForXp(xp) {
-  let level = 1;
-  for (const row of ADVANCEMENT) {
-    if (xp >= row.xp) level = row.level;
-  }
-  return level;
-}
-
-// src/rules/conditions.ts
-var LISTED_CONDITIONS = [
-  "blinded",
-  "charmed",
-  "deafened",
-  "frightened",
-  "grappled",
-  "incapacitated",
-  "invisible",
-  "paralyzed",
-  "petrified",
-  "poisoned",
-  "prone",
-  "restrained",
-  "stunned",
-  "unconscious"
-];
-var MAX_EXHAUSTION = 6;
-function conditionName(condition) {
-  return condition.charAt(0).toUpperCase() + condition.slice(1);
+// src/campaign/slug.ts
+var ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+function slugify2(name) {
+  const ascii = name.replace(/ı/g, "i").replace(/İ/g, "i").normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
+  const slug = ascii.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/g, "");
+  return slug === "" ? "untitled" : slug;
 }
 
 // src/dice/roll.ts
@@ -36095,6 +35783,502 @@ function decidingD20(results) {
   if (kept.length !== 1) return void 0;
   const natural = kept[0] ?? 0;
   return { natural, isNatural20: natural === 20, isNatural1: natural === 1 };
+}
+
+// src/rules/abilities.ts
+var ABILITIES = ["str", "dex", "con", "int", "wis", "cha"];
+var ABILITY_NAMES = {
+  str: "Strength",
+  dex: "Dexterity",
+  con: "Constitution",
+  int: "Intelligence",
+  wis: "Wisdom",
+  cha: "Charisma"
+};
+var MIN_ABILITY_SCORE = 1;
+var MAX_ABILITY_SCORE = 30;
+function abilityModifier(score2) {
+  return Math.floor((score2 - 10) / 2);
+}
+function formatModifier(modifier2) {
+  return modifier2 < 0 ? `-${Math.abs(modifier2)}` : `+${modifier2}`;
+}
+
+// src/rules/advancement.ts
+var ADVANCEMENT = [
+  { level: 1, xp: 0, proficiencyBonus: 2 },
+  { level: 2, xp: 300, proficiencyBonus: 2 },
+  { level: 3, xp: 900, proficiencyBonus: 2 },
+  { level: 4, xp: 2700, proficiencyBonus: 2 },
+  { level: 5, xp: 6500, proficiencyBonus: 3 },
+  { level: 6, xp: 14e3, proficiencyBonus: 3 },
+  { level: 7, xp: 23e3, proficiencyBonus: 3 },
+  { level: 8, xp: 34e3, proficiencyBonus: 3 },
+  { level: 9, xp: 48e3, proficiencyBonus: 4 },
+  { level: 10, xp: 64e3, proficiencyBonus: 4 },
+  { level: 11, xp: 85e3, proficiencyBonus: 4 },
+  { level: 12, xp: 1e5, proficiencyBonus: 4 },
+  { level: 13, xp: 12e4, proficiencyBonus: 5 },
+  { level: 14, xp: 14e4, proficiencyBonus: 5 },
+  { level: 15, xp: 165e3, proficiencyBonus: 5 },
+  { level: 16, xp: 195e3, proficiencyBonus: 5 },
+  { level: 17, xp: 225e3, proficiencyBonus: 6 },
+  { level: 18, xp: 265e3, proficiencyBonus: 6 },
+  { level: 19, xp: 305e3, proficiencyBonus: 6 },
+  { level: 20, xp: 355e3, proficiencyBonus: 6 }
+];
+var MAX_LEVEL = 20;
+function proficiencyBonus(level) {
+  const row = ADVANCEMENT[level - 1];
+  if (row === void 0) {
+    throw new RangeError(`Character level must be 1 to ${MAX_LEVEL} (got ${level}).`);
+  }
+  return row.proficiencyBonus;
+}
+function levelForXp(xp) {
+  let level = 1;
+  for (const row of ADVANCEMENT) {
+    if (xp >= row.xp) level = row.level;
+  }
+  return level;
+}
+
+// src/data/classes.ts
+var CLASSES = [
+  {
+    name: "Barbarian",
+    hitDie: 12,
+    primaryAbilities: ["str"],
+    primaryAbilityRule: "all",
+    savingThrows: ["str", "con"],
+    level1HitPoints: 12,
+    fixedHitPointsPerLevel: 7,
+    skillChoices: { count: 2, from: ["animal-handling", "athletics", "intimidation", "nature", "perception", "survival"] },
+    startingEquipment: [{ option: "A", items: ["Greataxe", "4 Handaxes", "Explorer's Pack"], gp: 15 }, { option: "B", items: [], gp: 75 }],
+    martialWeapons: "all",
+    armorTraining: { light: true, medium: true, heavy: false, shields: true }
+  },
+  {
+    name: "Bard",
+    hitDie: 8,
+    primaryAbilities: ["cha"],
+    primaryAbilityRule: "all",
+    savingThrows: ["dex", "cha"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    spellcasting: { kind: "full", ability: "cha" },
+    skillChoices: { count: 3, from: "any" },
+    startingEquipment: [{ option: "A", items: ["Leather Armor", "2 Daggers", "Musical Instrument of your choice", "Entertainer's Pack"], gp: 19 }, { option: "B", items: [], gp: 90 }],
+    martialWeapons: "none",
+    armorTraining: { light: true, medium: false, heavy: false, shields: false }
+  },
+  {
+    name: "Cleric",
+    hitDie: 8,
+    primaryAbilities: ["wis"],
+    primaryAbilityRule: "all",
+    savingThrows: ["wis", "cha"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    spellcasting: { kind: "full", ability: "wis" },
+    skillChoices: { count: 2, from: ["history", "insight", "medicine", "persuasion", "religion"] },
+    startingEquipment: [{ option: "A", items: ["Chain Shirt", "Shield", "Mace", "Holy Symbol", "Priest's Pack"], gp: 7 }, { option: "B", items: [], gp: 110 }],
+    martialWeapons: "none",
+    armorTraining: { light: true, medium: true, heavy: false, shields: true }
+  },
+  {
+    name: "Druid",
+    hitDie: 8,
+    primaryAbilities: ["wis"],
+    primaryAbilityRule: "all",
+    savingThrows: ["int", "wis"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    spellcasting: { kind: "full", ability: "wis" },
+    skillChoices: { count: 2, from: ["animal-handling", "arcana", "insight", "medicine", "nature", "perception", "religion", "survival"] },
+    startingEquipment: [{ option: "A", items: ["Leather Armor", "Shield", "Sickle", "Druidic Focus (Quarterstaff)", "Explorer's Pack", "Herbalism Kit"], gp: 9 }, { option: "B", items: [], gp: 50 }],
+    martialWeapons: "none",
+    armorTraining: { light: true, medium: false, heavy: false, shields: true }
+  },
+  {
+    name: "Fighter",
+    hitDie: 10,
+    primaryAbilities: ["str", "dex"],
+    primaryAbilityRule: "any",
+    savingThrows: ["str", "con"],
+    level1HitPoints: 10,
+    fixedHitPointsPerLevel: 6,
+    skillChoices: { count: 2, from: ["acrobatics", "animal-handling", "athletics", "history", "insight", "intimidation", "persuasion", "perception", "survival"] },
+    startingEquipment: [{ option: "A", items: ["Chain Mail", "Greatsword", "Flail", "8 Javelins", "Dungeoneer's Pack"], gp: 4 }, { option: "B", items: ["Studded Leather Armor", "Scimitar", "Shortsword", "Longbow", "20 Arrows", "Quiver", "Dungeoneer's Pack"], gp: 11 }, { option: "C", items: [], gp: 155 }],
+    martialWeapons: "all",
+    armorTraining: { light: true, medium: true, heavy: true, shields: true }
+  },
+  {
+    name: "Monk",
+    hitDie: 8,
+    primaryAbilities: ["dex", "wis"],
+    primaryAbilityRule: "all",
+    savingThrows: ["str", "dex"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    skillChoices: { count: 2, from: ["acrobatics", "athletics", "history", "insight", "religion", "stealth"] },
+    startingEquipment: [{ option: "A", items: ["Spear", "5 Daggers", "Artisan's Tools or Musical Instrument chosen for the tool proficiency", "Explorer's Pack"], gp: 11 }, { option: "B", items: [], gp: 50 }],
+    martialWeapons: "light",
+    armorTraining: { light: false, medium: false, heavy: false, shields: false }
+  },
+  {
+    name: "Paladin",
+    hitDie: 10,
+    primaryAbilities: ["str", "cha"],
+    primaryAbilityRule: "all",
+    savingThrows: ["wis", "cha"],
+    level1HitPoints: 10,
+    fixedHitPointsPerLevel: 6,
+    spellcasting: { kind: "half", ability: "cha" },
+    skillChoices: { count: 2, from: ["athletics", "insight", "intimidation", "medicine", "persuasion", "religion"] },
+    startingEquipment: [{ option: "A", items: ["Chain Mail", "Shield", "Longsword", "6 Javelins", "Holy Symbol", "Priest's Pack"], gp: 9 }, { option: "B", items: [], gp: 150 }],
+    martialWeapons: "all",
+    armorTraining: { light: true, medium: true, heavy: true, shields: true }
+  },
+  {
+    name: "Ranger",
+    hitDie: 10,
+    primaryAbilities: ["dex", "wis"],
+    primaryAbilityRule: "all",
+    savingThrows: ["str", "dex"],
+    level1HitPoints: 10,
+    fixedHitPointsPerLevel: 6,
+    spellcasting: { kind: "half", ability: "wis" },
+    skillChoices: { count: 3, from: ["animal-handling", "athletics", "insight", "investigation", "nature", "perception", "stealth", "survival"] },
+    startingEquipment: [{ option: "A", items: ["Studded Leather Armor", "Scimitar", "Shortsword", "Longbow", "20 Arrows", "Quiver", "Druidic Focus (sprig of mistletoe)", "Explorer's Pack"], gp: 7 }, { option: "B", items: [], gp: 150 }],
+    martialWeapons: "all",
+    armorTraining: { light: true, medium: true, heavy: false, shields: true }
+  },
+  {
+    name: "Rogue",
+    hitDie: 8,
+    primaryAbilities: ["dex"],
+    primaryAbilityRule: "all",
+    savingThrows: ["dex", "int"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    skillChoices: { count: 4, from: ["acrobatics", "athletics", "deception", "insight", "intimidation", "investigation", "perception", "persuasion", "sleight-of-hand", "stealth"] },
+    startingEquipment: [{ option: "A", items: ["Leather Armor", "2 Daggers", "Shortsword", "Shortbow", "20 Arrows", "Quiver", "Thieves' Tools", "Burglar's Pack"], gp: 8 }, { option: "B", items: [], gp: 100 }],
+    martialWeapons: "finesse-or-light",
+    armorTraining: { light: true, medium: false, heavy: false, shields: false }
+  },
+  {
+    name: "Sorcerer",
+    hitDie: 6,
+    primaryAbilities: ["cha"],
+    primaryAbilityRule: "all",
+    savingThrows: ["con", "cha"],
+    level1HitPoints: 6,
+    fixedHitPointsPerLevel: 4,
+    spellcasting: { kind: "full", ability: "cha" },
+    skillChoices: { count: 2, from: ["arcana", "deception", "insight", "intimidation", "persuasion", "religion"] },
+    startingEquipment: [{ option: "A", items: ["Spear", "2 Daggers", "Arcane Focus (crystal)", "Dungeoneer's Pack"], gp: 28 }, { option: "B", items: [], gp: 50 }],
+    martialWeapons: "none",
+    armorTraining: { light: false, medium: false, heavy: false, shields: false }
+  },
+  {
+    name: "Warlock",
+    hitDie: 8,
+    primaryAbilities: ["cha"],
+    primaryAbilityRule: "all",
+    savingThrows: ["wis", "cha"],
+    level1HitPoints: 8,
+    fixedHitPointsPerLevel: 5,
+    spellcasting: { kind: "pact", ability: "cha" },
+    skillChoices: { count: 2, from: ["arcana", "deception", "history", "intimidation", "investigation", "nature", "religion"] },
+    startingEquipment: [{ option: "A", items: ["Leather Armor", "Sickle", "2 Daggers", "Arcane Focus (orb)", "Book (occult lore)", "Scholar's Pack"], gp: 15 }, { option: "B", items: [], gp: 100 }],
+    martialWeapons: "none",
+    armorTraining: { light: true, medium: false, heavy: false, shields: false }
+  },
+  {
+    name: "Wizard",
+    hitDie: 6,
+    primaryAbilities: ["int"],
+    primaryAbilityRule: "all",
+    savingThrows: ["int", "wis"],
+    level1HitPoints: 6,
+    fixedHitPointsPerLevel: 4,
+    spellcasting: { kind: "full", ability: "int" },
+    skillChoices: { count: 2, from: ["arcana", "history", "insight", "investigation", "medicine", "nature", "religion"] },
+    startingEquipment: [{ option: "A", items: ["2 Daggers", "Arcane Focus (Quarterstaff)", "Robe", "Spellbook", "Scholar's Pack"], gp: 5 }, { option: "B", items: [], gp: 55 }],
+    martialWeapons: "none",
+    armorTraining: { light: false, medium: false, heavy: false, shields: false }
+  }
+];
+function findClass(name) {
+  const key = name.trim().toLowerCase();
+  return CLASSES.find((entry) => entry.name.toLowerCase() === key);
+}
+
+// src/data/equipment.ts
+var armor = (name, category, baseAc, stealthDisadvantage = false, strength = null) => ({
+  name,
+  category,
+  baseAc,
+  dexCap: category === "light" ? null : category === "medium" ? 2 : 0,
+  strength,
+  stealthDisadvantage
+});
+var ARMOR = [
+  armor("Padded Armor", "light", 11, true),
+  armor("Leather Armor", "light", 11),
+  armor("Studded Leather Armor", "light", 12),
+  armor("Hide Armor", "medium", 12),
+  armor("Chain Shirt", "medium", 13),
+  armor("Scale Mail", "medium", 14, true),
+  armor("Breastplate", "medium", 14),
+  armor("Half Plate Armor", "medium", 15, true),
+  armor("Ring Mail", "heavy", 14, true),
+  armor("Chain Mail", "heavy", 16, true, 13),
+  armor("Splint Armor", "heavy", 17, true, 15),
+  armor("Plate Armor", "heavy", 18, true, 15)
+];
+var SHIELD_BONUS = 2;
+function weapons(category, kind, rows) {
+  return rows.map(([name, damage, damageType, properties, mastery, versatile, range]) => ({
+    name,
+    category,
+    kind,
+    damage,
+    damageType,
+    properties,
+    versatile,
+    range,
+    mastery
+  }));
+}
+var WEAPONS = [
+  ...weapons("simple", "melee", [
+    ["Club", "1d4", "Bludgeoning", ["Light"], "Slow", null, null],
+    ["Dagger", "1d4", "Piercing", ["Finesse", "Light", "Thrown"], "Nick", null, [20, 60]],
+    ["Greatclub", "1d8", "Bludgeoning", ["Two-Handed"], "Push", null, null],
+    ["Handaxe", "1d6", "Slashing", ["Light", "Thrown"], "Vex", null, [20, 60]],
+    ["Javelin", "1d6", "Piercing", ["Thrown"], "Slow", null, [30, 120]],
+    ["Light Hammer", "1d4", "Bludgeoning", ["Light", "Thrown"], "Nick", null, [20, 60]],
+    ["Mace", "1d6", "Bludgeoning", [], "Sap", null, null],
+    ["Quarterstaff", "1d6", "Bludgeoning", ["Versatile"], "Topple", "1d8", null],
+    ["Sickle", "1d4", "Slashing", ["Light"], "Nick", null, null],
+    ["Spear", "1d6", "Piercing", ["Thrown", "Versatile"], "Sap", "1d8", [20, 60]]
+  ]),
+  ...weapons("simple", "ranged", [
+    ["Dart", "1d4", "Piercing", ["Finesse", "Thrown"], "Vex", null, [20, 60]],
+    ["Light Crossbow", "1d8", "Piercing", ["Ammunition", "Loading", "Two-Handed"], "Slow", null, [80, 320]],
+    ["Shortbow", "1d6", "Piercing", ["Ammunition", "Two-Handed"], "Vex", null, [80, 320]],
+    ["Sling", "1d4", "Bludgeoning", ["Ammunition"], "Slow", null, [30, 120]]
+  ]),
+  ...weapons("martial", "melee", [
+    ["Battleaxe", "1d8", "Slashing", ["Versatile"], "Topple", "1d10", null],
+    ["Flail", "1d8", "Bludgeoning", [], "Sap", null, null],
+    ["Glaive", "1d10", "Slashing", ["Heavy", "Reach", "Two-Handed"], "Graze", null, null],
+    ["Greataxe", "1d12", "Slashing", ["Heavy", "Two-Handed"], "Cleave", null, null],
+    ["Greatsword", "2d6", "Slashing", ["Heavy", "Two-Handed"], "Graze", null, null],
+    ["Halberd", "1d10", "Slashing", ["Heavy", "Reach", "Two-Handed"], "Cleave", null, null],
+    ["Lance", "1d10", "Piercing", ["Heavy", "Reach", "Two-Handed"], "Topple", null, null],
+    ["Longsword", "1d8", "Slashing", ["Versatile"], "Sap", "1d10", null],
+    ["Maul", "2d6", "Bludgeoning", ["Heavy", "Two-Handed"], "Topple", null, null],
+    ["Morningstar", "1d8", "Piercing", [], "Sap", null, null],
+    ["Pike", "1d10", "Piercing", ["Heavy", "Reach", "Two-Handed"], "Push", null, null],
+    ["Rapier", "1d8", "Piercing", ["Finesse"], "Vex", null, null],
+    ["Scimitar", "1d6", "Slashing", ["Finesse", "Light"], "Nick", null, null],
+    ["Shortsword", "1d6", "Piercing", ["Finesse", "Light"], "Vex", null, null],
+    ["Trident", "1d8", "Piercing", ["Thrown", "Versatile"], "Topple", "1d10", [20, 60]],
+    ["Warhammer", "1d8", "Bludgeoning", ["Versatile"], "Push", "1d10", null],
+    ["War Pick", "1d8", "Piercing", ["Versatile"], "Sap", "1d10", null],
+    ["Whip", "1d4", "Slashing", ["Finesse", "Reach"], "Slow", null, null]
+  ]),
+  ...weapons("martial", "ranged", [
+    ["Blowgun", "1", "Piercing", ["Ammunition", "Loading"], "Vex", null, [25, 100]],
+    ["Hand Crossbow", "1d6", "Piercing", ["Ammunition", "Light", "Loading"], "Vex", null, [30, 120]],
+    ["Heavy Crossbow", "1d10", "Piercing", ["Ammunition", "Heavy", "Loading", "Two-Handed"], "Push", null, [100, 400]],
+    ["Longbow", "1d8", "Piercing", ["Ammunition", "Heavy", "Two-Handed"], "Slow", null, [150, 600]],
+    ["Musket", "1d12", "Piercing", ["Ammunition", "Loading", "Two-Handed"], "Slow", null, [40, 120]],
+    ["Pistol", "1d10", "Piercing", ["Ammunition", "Loading"], "Vex", null, [30, 90]]
+  ])
+];
+function byName(entries, name) {
+  const key = name.trim().toLowerCase();
+  return entries.find((entry) => entry.name.toLowerCase() === key);
+}
+function findArmor(name) {
+  return byName(ARMOR, name);
+}
+function findWeapon(name) {
+  return byName(WEAPONS, name);
+}
+
+// src/data/origins.ts
+var BACKGROUNDS = [
+  {
+    name: "Acolyte",
+    abilityScores: ["int", "wis", "cha"],
+    feat: "Magic Initiate (Cleric)",
+    skills: ["insight", "religion"],
+    tool: "Calligrapher's Supplies",
+    equipment: [
+      {
+        option: "A",
+        items: ["Calligrapher's Supplies", "Book (prayers)", "Holy Symbol", "Parchment (10 sheets)", "Robe"],
+        gp: 8
+      },
+      { option: "B", items: [], gp: 50 }
+    ]
+  },
+  {
+    name: "Criminal",
+    abilityScores: ["dex", "con", "int"],
+    feat: "Alert",
+    skills: ["sleight-of-hand", "stealth"],
+    tool: "Thieves' Tools",
+    equipment: [
+      { option: "A", items: ["2 Daggers", "Thieves' Tools", "Crowbar", "2 Pouches", "Traveler's Clothes"], gp: 16 },
+      { option: "B", items: [], gp: 50 }
+    ]
+  },
+  {
+    name: "Sage",
+    abilityScores: ["con", "int", "wis"],
+    feat: "Magic Initiate (Wizard)",
+    skills: ["arcana", "history"],
+    tool: "Calligrapher's Supplies",
+    equipment: [
+      {
+        option: "A",
+        items: ["Quarterstaff", "Calligrapher's Supplies", "Book (history)", "Parchment (8 sheets)", "Robe"],
+        gp: 8
+      },
+      { option: "B", items: [], gp: 50 }
+    ]
+  },
+  {
+    name: "Soldier",
+    abilityScores: ["str", "dex", "con"],
+    feat: "Savage Attacker",
+    skills: ["athletics", "intimidation"],
+    tool: "One kind of Gaming Set",
+    equipment: [
+      {
+        option: "A",
+        items: ["Spear", "Shortbow", "20 Arrows", "Gaming Set (same as above)", "Healer's Kit", "Quiver", "Traveler's Clothes"],
+        gp: 14
+      },
+      { option: "B", items: [], gp: 50 }
+    ]
+  }
+];
+var SPECIES = [
+  { name: "Dragonborn", sizes: ["Medium"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
+  { name: "Dwarf", sizes: ["Medium"], speed: 30, darkvision: 120, hitPointsPerLevel: 1 },
+  { name: "Elf", sizes: ["Medium"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
+  { name: "Gnome", sizes: ["Small"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 },
+  { name: "Goliath", sizes: ["Medium"], speed: 35, darkvision: 0, hitPointsPerLevel: 0 },
+  { name: "Halfling", sizes: ["Small"], speed: 30, darkvision: 0, hitPointsPerLevel: 0 },
+  { name: "Human", sizes: ["Medium", "Small"], speed: 30, darkvision: 0, hitPointsPerLevel: 0 },
+  { name: "Orc", sizes: ["Medium"], speed: 30, darkvision: 120, hitPointsPerLevel: 0 },
+  { name: "Tiefling", sizes: ["Medium", "Small"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 }
+];
+var STANDARD_LANGUAGES = [
+  { language: "Common Sign Language", roll: [1, 1] },
+  { language: "Draconic", roll: [2, 2] },
+  { language: "Dwarvish", roll: [3, 4] },
+  { language: "Elvish", roll: [5, 6] },
+  { language: "Giant", roll: [7, 7] },
+  { language: "Gnomish", roll: [8, 8] },
+  { language: "Goblin", roll: [9, 9] },
+  { language: "Halfling", roll: [10, 11] },
+  { language: "Orc", roll: [12, 12] }
+];
+function byName2(entries, name) {
+  const key = name.trim().toLowerCase();
+  return entries.find((entry) => entry.name.toLowerCase() === key);
+}
+function findBackground(name) {
+  return byName2(BACKGROUNDS, name);
+}
+function findSpecies(name) {
+  return byName2(SPECIES, name);
+}
+
+// src/rules/armor.ts
+function armorClass(character) {
+  const notes = [];
+  if (character.acOverride !== void 0) {
+    return { value: character.acOverride, breakdown: `set to ${character.acOverride}`, notes };
+  }
+  const dex = abilityModifier(character.abilities.dex);
+  const starting = findClass(character.classes[0]?.name ?? "");
+  const classNames = character.classes.map((entry) => entry.name.toLowerCase());
+  let value;
+  let parts;
+  const worn = character.armor === void 0 ? void 0 : findArmor(character.armor);
+  if (worn !== void 0) {
+    const dexPart = worn.dexCap === null ? dex : Math.min(dex, worn.dexCap);
+    value = worn.baseAc + dexPart;
+    parts = [`${worn.name} ${worn.baseAc}`, ...worn.category === "heavy" ? [] : [`Dex ${formatModifier(dexPart)}`]];
+    if (worn.stealthDisadvantage) notes.push(`${worn.name}: Disadvantage on Dexterity (Stealth) checks.`);
+    if (worn.strength !== null && character.abilities.str < worn.strength) {
+      notes.push(`${worn.name} lists Strength ${worn.strength}; this character has ${character.abilities.str}.`);
+    }
+    if (starting !== void 0 && !starting.armorTraining[worn.category]) {
+      notes.push(`${starting.name} has no training with ${worn.category} armor.`);
+    }
+  } else {
+    if (character.armor !== void 0) notes.push(`"${character.armor}" is not SRD armor; set acOverride.`);
+    const options = [{ value: 10 + dex, parts: ["10", `Dex ${formatModifier(dex)}`] }];
+    if (classNames.includes("barbarian")) {
+      const con = abilityModifier(character.abilities.con);
+      options.push({
+        value: 10 + dex + con,
+        parts: ["Unarmored Defense 10", `Dex ${formatModifier(dex)}`, `Con ${formatModifier(con)}`]
+      });
+    }
+    if (classNames.includes("monk") && !character.shield) {
+      const wis = abilityModifier(character.abilities.wis);
+      options.push({
+        value: 10 + dex + wis,
+        parts: ["Unarmored Defense 10", `Dex ${formatModifier(dex)}`, `Wis ${formatModifier(wis)}`]
+      });
+    }
+    const best = options.reduce((top, option) => option.value > top.value ? option : top);
+    value = best.value;
+    parts = best.parts;
+  }
+  if (character.shield) {
+    value += SHIELD_BONUS;
+    parts.push(`Shield +${SHIELD_BONUS}`);
+    if (starting !== void 0 && !starting.armorTraining.shields) notes.push(`${starting.name} has no Shield training.`);
+  }
+  if (character.acBonus !== 0) {
+    value += character.acBonus;
+    parts.push(`bonus ${formatModifier(character.acBonus)}`);
+  }
+  return { value, breakdown: `${parts.join(", ")} = ${value}`, notes };
+}
+
+// src/rules/conditions.ts
+var LISTED_CONDITIONS = [
+  "blinded",
+  "charmed",
+  "deafened",
+  "frightened",
+  "grappled",
+  "incapacitated",
+  "invisible",
+  "paralyzed",
+  "petrified",
+  "poisoned",
+  "prone",
+  "restrained",
+  "stunned",
+  "unconscious"
+];
+var MAX_EXHAUSTION = 6;
+function conditionName(condition) {
+  return condition.charAt(0).toUpperCase() + condition.slice(1);
 }
 
 // src/rules/errors.ts
@@ -36321,6 +36505,10 @@ var characterSchema = external_exports.object({
   speed: external_exports.number().int().min(0).max(200).default(30),
   darkvision: external_exports.number().int().min(0).max(300).default(0),
   size: external_exports.enum(["Medium", "Small"]).optional(),
+  armor: external_exports.string().max(60).optional(),
+  shield: external_exports.boolean().default(false),
+  acBonus: external_exports.number().int().min(-10).max(10).default(0),
+  acOverride: external_exports.number().int().min(0).max(40).optional(),
   alignment: external_exports.string().max(40).optional(),
   languages: external_exports.array(external_exports.string().max(50)).default([]),
   equipment: external_exports.array(external_exports.string().max(120)).default([]),
@@ -36359,6 +36547,9 @@ var characterViewSchema = characterSchema.extend({
   savingThrowModifiers: abilityNumbers,
   skillModifiers: external_exports.record(skillSchema, external_exports.number().int()),
   passivePerception: external_exports.number().int(),
+  armorClass: external_exports.number().int(),
+  armorClassBreakdown: external_exports.string(),
+  armorNotes: external_exports.array(external_exports.string()),
   currentSpeed: external_exports.number().int().describe("Speed after Exhaustion"),
   levelForXp: external_exports.number().int().describe("Level the XP total reaches; may be above the current level"),
   bloodied: external_exports.boolean().describe("Half Hit Points or fewer"),
@@ -36492,6 +36683,8 @@ function newCharacter(input2, id, now2) {
     speed: input2.speed ?? species?.speed ?? 30,
     darkvision: input2.darkvision ?? species?.darkvision ?? 0,
     size,
+    armor: input2.armor ?? equipment.find((item) => findArmor(item) !== void 0),
+    shield: input2.shield ?? equipment.includes("Shield"),
     alignment: input2.alignment,
     languages: unique(["Common", ...input2.languages ?? []]),
     equipment,
@@ -36537,6 +36730,7 @@ function viewCharacter(character) {
     const used = Math.min(max, character.spellSlotsUsed[index] ?? 0);
     return { level: index + 1, max, used, remaining: max - used };
   });
+  const ac = armorClass(character);
   const pact = pactMagicSlots(character.classes);
   const pactUsed = pact === void 0 ? 0 : Math.min(pact.slots, character.pactSlotsUsed);
   const casterClasses = character.classes.flatMap((entry) => {
@@ -36559,6 +36753,9 @@ function viewCharacter(character) {
     savingThrowModifiers,
     skillModifiers,
     passivePerception: 10 + skillModifiers.perception,
+    armorClass: ac.value,
+    armorClassBreakdown: ac.breakdown,
+    armorNotes: ac.notes,
     currentSpeed: Math.max(0, character.speed - 5 * character.exhaustion),
     levelForXp: levelForXp(character.xp),
     bloodied: !character.dead && isBloodied(character),
@@ -36574,277 +36771,6 @@ function viewCharacter(character) {
 function hpSummary(character) {
   const temp = character.hp.temp > 0 ? ` + ${character.hp.temp} temporary` : "";
   return `${character.hp.current}/${character.hp.max} HP${temp}`;
-}
-
-// src/campaign/slug.ts
-var ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
-function slugify2(name) {
-  const ascii = name.replace(/ı/g, "i").replace(/İ/g, "i").normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
-  const slug = ascii.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/g, "");
-  return slug === "" ? "untitled" : slug;
-}
-
-// src/campaign/store.ts
-var NotFoundError = class extends Error {
-  constructor(message) {
-    super(message);
-    this.name = "NotFoundError";
-  }
-};
-var StoreError = class extends Error {
-  constructor(message) {
-    super(message);
-    this.name = "StoreError";
-  }
-};
-var campaignSchema = external_exports.object({
-  schemaVersion: external_exports.literal(1),
-  id: external_exports.string(),
-  name: external_exports.string().min(1).max(100),
-  description: external_exports.string().max(2e3).optional(),
-  edition: external_exports.literal("2024"),
-  createdAt: external_exports.string(),
-  updatedAt: external_exports.string()
-});
-function errorCode(error62) {
-  return error62 instanceof Error && "code" in error62 ? String(error62.code) : void 0;
-}
-function assertId(id, what) {
-  if (!ID_PATTERN.test(id)) {
-    throw new StoreError(`"${id}" is not a valid ${what} id (lowercase letters, digits and dashes).`);
-  }
-}
-async function readJson(file2, schema, missing) {
-  let text;
-  try {
-    text = await readFile(file2, "utf8");
-  } catch (error62) {
-    if (errorCode(error62) === "ENOENT") throw new NotFoundError(missing);
-    throw error62;
-  }
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new StoreError(`${file2} is not valid JSON.`);
-  }
-  const parsed = schema.safeParse(data);
-  if (!parsed.success) {
-    throw new StoreError(`${file2} does not match the expected format: ${parsed.error.message}`);
-  }
-  return parsed.data;
-}
-function serialize(data) {
-  return `${JSON.stringify(data, null, 2)}
-`;
-}
-async function writeJsonAtomic(file2, data) {
-  const temporary = `${file2}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
-  await writeFile(temporary, serialize(data), "utf8");
-  await rename(temporary, file2);
-}
-function now() {
-  return (/* @__PURE__ */ new Date()).toISOString();
-}
-var CampaignStore = class {
-  constructor(dataDir) {
-    this.dataDir = dataDir;
-  }
-  dataDir;
-  campaignPath(id) {
-    assertId(id, "campaign");
-    return join(this.dataDir, "campaigns", id);
-  }
-  characterFile(campaignId2, characterId2) {
-    assertId(characterId2, "character");
-    return join(this.campaignPath(campaignId2), "characters", `${characterId2}.json`);
-  }
-  async createCampaign(input2) {
-    const parent = join(this.dataDir, "campaigns");
-    await mkdir(parent, { recursive: true });
-    const base = slugify2(input2.name);
-    for (let attempt = 1; attempt < 1e3; attempt++) {
-      const id = attempt === 1 ? base : `${base}-${attempt}`;
-      try {
-        await mkdir(join(parent, id));
-      } catch (error62) {
-        if (errorCode(error62) === "EEXIST") continue;
-        throw error62;
-      }
-      const at = now();
-      const campaign = campaignSchema.parse({
-        schemaVersion: 1,
-        id,
-        name: input2.name,
-        description: input2.description,
-        edition: "2024",
-        createdAt: at,
-        updatedAt: at
-      });
-      await mkdir(join(parent, id, "characters"));
-      await writeJsonAtomic(join(parent, id, "campaign.json"), campaign);
-      return campaign;
-    }
-    throw new StoreError(`Too many campaigns are named like "${input2.name}".`);
-  }
-  async getCampaign(id) {
-    return readJson(
-      join(this.campaignPath(id), "campaign.json"),
-      campaignSchema,
-      `No campaign "${id}". Use campaign_list to see the campaigns.`
-    );
-  }
-  async listCampaigns() {
-    let entries;
-    try {
-      entries = await readdir(join(this.dataDir, "campaigns"), { withFileTypes: true });
-    } catch (error62) {
-      if (errorCode(error62) === "ENOENT") return [];
-      throw error62;
-    }
-    const campaigns = [];
-    for (const entry of entries) {
-      if (!entry.isDirectory() || !ID_PATTERN.test(entry.name)) continue;
-      try {
-        campaigns.push(await this.getCampaign(entry.name));
-      } catch (error62) {
-        if (error62 instanceof NotFoundError || error62 instanceof StoreError) continue;
-        throw error62;
-      }
-    }
-    return campaigns.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }
-  async touchCampaign(id) {
-    const campaign = await this.getCampaign(id);
-    await writeJsonAtomic(join(this.campaignPath(id), "campaign.json"), {
-      ...campaign,
-      updatedAt: now()
-    });
-  }
-  /** Creates a character with a new id based on its name; `build` receives the id. */
-  async createCharacter(campaignId2, name, build2) {
-    await this.getCampaign(campaignId2);
-    const folder = join(this.campaignPath(campaignId2), "characters");
-    await mkdir(folder, { recursive: true });
-    const base = slugify2(name);
-    for (let attempt = 1; attempt < 1e3; attempt++) {
-      const id = attempt === 1 ? base : `${base}-${attempt}`;
-      const character = characterSchema.parse(build2(id, now()));
-      try {
-        await writeFile(join(folder, `${id}.json`), serialize(character), { encoding: "utf8", flag: "wx" });
-      } catch (error62) {
-        if (errorCode(error62) === "EEXIST") continue;
-        throw error62;
-      }
-      await this.touchCampaign(campaignId2);
-      return character;
-    }
-    throw new StoreError(`Too many characters are named like "${name}".`);
-  }
-  async getCharacter(campaignId2, characterId2) {
-    await this.getCampaign(campaignId2);
-    return readJson(
-      this.characterFile(campaignId2, characterId2),
-      characterSchema,
-      `No character "${characterId2}" in campaign "${campaignId2}". Use character_list to see the characters.`
-    );
-  }
-  async saveCharacter(campaignId2, character) {
-    const saved = characterSchema.parse({ ...character, updatedAt: now() });
-    await writeJsonAtomic(this.characterFile(campaignId2, saved.id), saved);
-    await this.touchCampaign(campaignId2);
-    return saved;
-  }
-  async listCharacters(campaignId2) {
-    await this.getCampaign(campaignId2);
-    const folder = join(this.campaignPath(campaignId2), "characters");
-    let names;
-    try {
-      names = await readdir(folder);
-    } catch (error62) {
-      if (errorCode(error62) === "ENOENT") return [];
-      throw error62;
-    }
-    const characters = [];
-    for (const file2 of names) {
-      const id = file2.endsWith(".json") ? file2.slice(0, -".json".length) : "";
-      if (!ID_PATTERN.test(id)) continue;
-      characters.push(await this.getCharacter(campaignId2, id));
-    }
-    return characters.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  }
-  /** Appends one JSON line to the campaign's log, for example every HP change. */
-  async appendLog(campaignId2, entry) {
-    const line = JSON.stringify({ at: now(), ...entry });
-    await appendFile(join(this.campaignPath(campaignId2), "log.jsonl"), `${line}
-`, "utf8");
-  }
-};
-
-// src/tools/results.ts
-function textBlock(text) {
-  return { type: "text", text };
-}
-function toolError(error62) {
-  if (error62 instanceof RuleError || error62 instanceof NotFoundError || error62 instanceof StoreError || error62 instanceof DiceNotationError) {
-    return { content: [textBlock(error62.message)], isError: true };
-  }
-  throw error62;
-}
-
-// src/tools/campaign.ts
-var campaignOutput = campaignSchema.extend({
-  path: external_exports.string().describe("Folder that holds this campaign's saves")
-});
-function registerCampaignTools(server, store) {
-  const withPath = (campaign) => ({ ...campaign, path: store.campaignPath(campaign.id) });
-  server.registerTool(
-    "campaign_create",
-    {
-      title: "Create a campaign",
-      description: "Create a new campaign that holds characters and game state. Returns the campaign id that every character tool needs, and the folder where it is saved.",
-      inputSchema: external_exports.object({
-        name: external_exports.string().min(1).max(100).describe("Campaign name, in any language"),
-        description: external_exports.string().max(2e3).optional()
-      }),
-      outputSchema: external_exports.object({ campaign: campaignOutput })
-    },
-    async ({ name, description }) => {
-      try {
-        const campaign = withPath(await store.createCampaign({ name, description }));
-        return {
-          content: [
-            textBlock(`Created campaign "${campaign.name}" (id: ${campaign.id}) in ${campaign.path}.`)
-          ],
-          structuredContent: { campaign }
-        };
-      } catch (error62) {
-        return toolError(error62);
-      }
-    }
-  );
-  server.registerTool(
-    "campaign_list",
-    {
-      title: "List campaigns",
-      description: "List saved campaigns, most recently played first, with their ids.",
-      inputSchema: external_exports.object({}),
-      outputSchema: external_exports.object({ dataDir: external_exports.string(), campaigns: external_exports.array(campaignOutput) }),
-      annotations: { readOnlyHint: true, openWorldHint: false }
-    },
-    async () => {
-      try {
-        const campaigns = (await store.listCampaigns()).map(withPath);
-        const text = campaigns.length === 0 ? `No campaigns yet. Saves go to ${store.dataDir}.` : campaigns.map((campaign) => `${campaign.id}: ${campaign.name}`).join("\n");
-        return {
-          content: [textBlock(text)],
-          structuredContent: { dataDir: store.dataDir, campaigns }
-        };
-      } catch (error62) {
-        return toolError(error62);
-      }
-    }
-  );
 }
 
 // src/rules/hitpoints.ts
@@ -37130,6 +37056,450 @@ function d20Test(character, input2, roller) {
     roll: result,
     notes
   };
+}
+
+// src/combat/combat.ts
+var int2 = external_exports.number().int();
+var combatantSchema = external_exports.object({
+  id: external_exports.string(),
+  name: external_exports.string(),
+  kind: external_exports.enum(["character", "monster"]),
+  initiative: int2,
+  initiativeBonus: int2,
+  /** Monsters only; characters use their sheet. */
+  ac: int2.nullable(),
+  hp: external_exports.object({ max: int2.min(1), current: int2.min(0) }).nullable(),
+  defeated: external_exports.boolean()
+});
+var combatSchema = external_exports.object({
+  schemaVersion: external_exports.literal(1),
+  round: int2.min(1),
+  turn: int2.min(0),
+  combatants: external_exports.array(combatantSchema).min(1),
+  startedAt: external_exports.string()
+});
+function signed2(value) {
+  if (value === 0) return "";
+  return value < 0 ? `${value}` : `+${value}`;
+}
+function sortByInitiative(combatants) {
+  return [...combatants].sort(
+    (a, b) => b.initiative - a.initiative || b.initiativeBonus - a.initiativeBonus || a.name.localeCompare(b.name)
+  );
+}
+function startCombat(characters, monsters, surprised, roller, now2) {
+  if (characters.length + monsters.length === 0) throw new RuleError("A combat needs at least one combatant.");
+  const isSurprised = new Set(surprised.map((entry) => entry.trim().toLowerCase()));
+  const used = /* @__PURE__ */ new Set();
+  const combatants = [];
+  const rolls = [];
+  for (const character of characters) {
+    const surprise = isSurprised.has(character.id) || isSurprised.has(character.name.toLowerCase());
+    const test = d20Test(character, { kind: "ability", ability: "dex", disadvantage: surprise }, roller);
+    const total = test.total ?? 0;
+    used.add(character.id);
+    combatants.push({
+      id: character.id,
+      name: character.name,
+      kind: "character",
+      initiative: total,
+      initiativeBonus: abilityModifier(character.abilities.dex),
+      ac: null,
+      hp: null,
+      defeated: false
+    });
+    rolls.push({ ids: [character.id], name: character.name, breakdown: test.roll?.breakdown ?? "", total });
+  }
+  for (const group of monsters) {
+    const count2 = group.count ?? 1;
+    const bonus = group.initiativeBonus ?? 0;
+    const surprise = isSurprised.has(group.name.trim().toLowerCase());
+    const result = roll(`1d20${signed2(bonus)}`, { mode: surprise ? "disadvantage" : "normal", roller });
+    const ids = [];
+    for (let index = 1; index <= count2; index++) {
+      const base = slugify2(count2 > 1 ? `${group.name} ${index}` : group.name);
+      let id = base;
+      for (let suffix = 2; used.has(id); suffix++) id = `${base}-${suffix}`;
+      used.add(id);
+      ids.push(id);
+      combatants.push({
+        id,
+        name: count2 > 1 ? `${group.name} ${index}` : group.name,
+        kind: "monster",
+        initiative: result.total,
+        initiativeBonus: bonus,
+        ac: group.ac,
+        hp: { max: group.hpMax, current: group.hpMax },
+        defeated: false
+      });
+    }
+    rolls.push({ ids, name: group.name, breakdown: result.breakdown, total: result.total });
+  }
+  return {
+    combat: { schemaVersion: 1, round: 1, turn: 0, combatants: sortByInitiative(combatants), startedAt: now2 },
+    rolls
+  };
+}
+function advanceTurn(combat, skip) {
+  const next = structuredClone(combat);
+  let newRound = false;
+  for (let step = 0; step < next.combatants.length; step++) {
+    next.turn = (next.turn + 1) % next.combatants.length;
+    if (next.turn === 0) {
+      next.round += 1;
+      newRound = true;
+    }
+    const current = next.combatants[next.turn];
+    if (current !== void 0 && !skip(current)) return { combat: next, newRound };
+  }
+  throw new RuleError("Every combatant is defeated; end the combat with combat_end.");
+}
+function damageMonster(combatant, amount2, options = {}) {
+  if (combatant.kind !== "monster" || combatant.hp === null) {
+    throw new RuleError(`${combatant.name} is a character; damage it with character_damage.`);
+  }
+  if (combatant.defeated) throw new RuleError(`${combatant.name} is already defeated.`);
+  if (!Number.isInteger(amount2) || amount2 < 0) throw new RuleError(`Damage must be a whole number of 0 or more.`);
+  const next = structuredClone(combatant);
+  const hp = next.hp ?? { max: 1, current: 0 };
+  const events = [];
+  let damage = amount2;
+  if (options.immunity) {
+    events.push(`${next.name} is immune: no damage.`);
+    return { combatant: next, events };
+  }
+  if (options.resistance) {
+    events.push(`Resistance halves ${damage} damage to ${Math.floor(damage / 2)}.`);
+    damage = Math.floor(damage / 2);
+  }
+  if (options.vulnerability) {
+    events.push(`Vulnerability doubles ${damage} damage to ${damage * 2}.`);
+    damage *= 2;
+  }
+  hp.current = Math.max(0, hp.current - damage);
+  next.hp = hp;
+  events.push(`${next.name} takes ${damage} damage (${hp.current}/${hp.max} HP).`);
+  if (hp.current === 0) {
+    next.defeated = true;
+    events.push(`${next.name} drops to 0 HP and dies (a GM may treat a monster like a character instead).`);
+  }
+  return { combatant: next, events };
+}
+
+// src/campaign/store.ts
+var NotFoundError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "NotFoundError";
+  }
+};
+var StoreError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "StoreError";
+  }
+};
+var campaignSchema = external_exports.object({
+  schemaVersion: external_exports.literal(1),
+  id: external_exports.string(),
+  name: external_exports.string().min(1).max(100),
+  description: external_exports.string().max(2e3).optional(),
+  edition: external_exports.literal("2024"),
+  createdAt: external_exports.string(),
+  updatedAt: external_exports.string()
+});
+function errorCode(error62) {
+  return error62 instanceof Error && "code" in error62 ? String(error62.code) : void 0;
+}
+function assertId(id, what) {
+  if (!ID_PATTERN.test(id)) {
+    throw new StoreError(`"${id}" is not a valid ${what} id (lowercase letters, digits and dashes).`);
+  }
+}
+async function readJson(file2, schema, missing) {
+  let text;
+  try {
+    text = await readFile(file2, "utf8");
+  } catch (error62) {
+    if (errorCode(error62) === "ENOENT") throw new NotFoundError(missing);
+    throw error62;
+  }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new StoreError(`${file2} is not valid JSON.`);
+  }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    throw new StoreError(`${file2} does not match the expected format: ${parsed.error.message}`);
+  }
+  return parsed.data;
+}
+function serialize(data) {
+  return `${JSON.stringify(data, null, 2)}
+`;
+}
+async function writeJsonAtomic(file2, data) {
+  const temporary = `${file2}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  await writeFile(temporary, serialize(data), "utf8");
+  await rename(temporary, file2);
+}
+function now() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+var CampaignStore = class {
+  constructor(dataDir) {
+    this.dataDir = dataDir;
+  }
+  dataDir;
+  campaignPath(id) {
+    assertId(id, "campaign");
+    return join(this.dataDir, "campaigns", id);
+  }
+  characterFile(campaignId3, characterId2) {
+    assertId(characterId2, "character");
+    return join(this.campaignPath(campaignId3), "characters", `${characterId2}.json`);
+  }
+  async createCampaign(input2) {
+    const parent = join(this.dataDir, "campaigns");
+    await mkdir(parent, { recursive: true });
+    const base = slugify2(input2.name);
+    for (let attempt = 1; attempt < 1e3; attempt++) {
+      const id = attempt === 1 ? base : `${base}-${attempt}`;
+      try {
+        await mkdir(join(parent, id));
+      } catch (error62) {
+        if (errorCode(error62) === "EEXIST") continue;
+        throw error62;
+      }
+      const at = now();
+      const campaign = campaignSchema.parse({
+        schemaVersion: 1,
+        id,
+        name: input2.name,
+        description: input2.description,
+        edition: "2024",
+        createdAt: at,
+        updatedAt: at
+      });
+      await mkdir(join(parent, id, "characters"));
+      await writeJsonAtomic(join(parent, id, "campaign.json"), campaign);
+      return campaign;
+    }
+    throw new StoreError(`Too many campaigns are named like "${input2.name}".`);
+  }
+  async getCampaign(id) {
+    return readJson(
+      join(this.campaignPath(id), "campaign.json"),
+      campaignSchema,
+      `No campaign "${id}". Use campaign_list to see the campaigns.`
+    );
+  }
+  async listCampaigns() {
+    let entries;
+    try {
+      entries = await readdir(join(this.dataDir, "campaigns"), { withFileTypes: true });
+    } catch (error62) {
+      if (errorCode(error62) === "ENOENT") return [];
+      throw error62;
+    }
+    const campaigns = [];
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !ID_PATTERN.test(entry.name)) continue;
+      try {
+        campaigns.push(await this.getCampaign(entry.name));
+      } catch (error62) {
+        if (error62 instanceof NotFoundError || error62 instanceof StoreError) continue;
+        throw error62;
+      }
+    }
+    return campaigns.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+  async touchCampaign(id) {
+    const campaign = await this.getCampaign(id);
+    await writeJsonAtomic(join(this.campaignPath(id), "campaign.json"), {
+      ...campaign,
+      updatedAt: now()
+    });
+  }
+  /** Creates a character with a new id based on its name; `build` receives the id. */
+  async createCharacter(campaignId3, name, build2) {
+    await this.getCampaign(campaignId3);
+    const folder = join(this.campaignPath(campaignId3), "characters");
+    await mkdir(folder, { recursive: true });
+    const base = slugify2(name);
+    for (let attempt = 1; attempt < 1e3; attempt++) {
+      const id = attempt === 1 ? base : `${base}-${attempt}`;
+      const character = characterSchema.parse(build2(id, now()));
+      try {
+        await writeFile(join(folder, `${id}.json`), serialize(character), { encoding: "utf8", flag: "wx" });
+      } catch (error62) {
+        if (errorCode(error62) === "EEXIST") continue;
+        throw error62;
+      }
+      await this.touchCampaign(campaignId3);
+      return character;
+    }
+    throw new StoreError(`Too many characters are named like "${name}".`);
+  }
+  async getCharacter(campaignId3, characterId2) {
+    await this.getCampaign(campaignId3);
+    return readJson(
+      this.characterFile(campaignId3, characterId2),
+      characterSchema,
+      `No character "${characterId2}" in campaign "${campaignId3}". Use character_list to see the characters.`
+    );
+  }
+  async saveCharacter(campaignId3, character) {
+    const saved = characterSchema.parse({ ...character, updatedAt: now() });
+    await writeJsonAtomic(this.characterFile(campaignId3, saved.id), saved);
+    await this.touchCampaign(campaignId3);
+    return saved;
+  }
+  async listCharacters(campaignId3) {
+    await this.getCampaign(campaignId3);
+    const folder = join(this.campaignPath(campaignId3), "characters");
+    let names;
+    try {
+      names = await readdir(folder);
+    } catch (error62) {
+      if (errorCode(error62) === "ENOENT") return [];
+      throw error62;
+    }
+    const characters = [];
+    for (const file2 of names) {
+      const id = file2.endsWith(".json") ? file2.slice(0, -".json".length) : "";
+      if (!ID_PATTERN.test(id)) continue;
+      characters.push(await this.getCharacter(campaignId3, id));
+    }
+    return characters.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  }
+  /** The campaign's active combat, or null when there is none. */
+  async getCombat(campaignId3) {
+    await this.getCampaign(campaignId3);
+    try {
+      return await readJson(join(this.campaignPath(campaignId3), "combat.json"), combatSchema, "");
+    } catch (error62) {
+      if (error62 instanceof NotFoundError) return null;
+      throw error62;
+    }
+  }
+  async saveCombat(campaignId3, combat) {
+    await writeJsonAtomic(join(this.campaignPath(campaignId3), "combat.json"), combatSchema.parse(combat));
+  }
+  async endCombat(campaignId3) {
+    await rm(join(this.campaignPath(campaignId3), "combat.json"), { force: true });
+  }
+  /** Appends one JSON line to the campaign's log, for example every HP change. */
+  async appendLog(campaignId3, entry) {
+    const line = JSON.stringify({ at: now(), ...entry });
+    await appendFile(join(this.campaignPath(campaignId3), "log.jsonl"), `${line}
+`, "utf8");
+  }
+};
+
+// src/tools/results.ts
+function textBlock(text) {
+  return { type: "text", text };
+}
+function toolError(error62) {
+  if (error62 instanceof RuleError || error62 instanceof NotFoundError || error62 instanceof StoreError || error62 instanceof DiceNotationError) {
+    return { content: [textBlock(error62.message)], isError: true };
+  }
+  throw error62;
+}
+
+// src/tools/campaign.ts
+var campaignOutput = campaignSchema.extend({
+  path: external_exports.string().describe("Folder that holds this campaign's saves")
+});
+function registerCampaignTools(server, store) {
+  const withPath = (campaign) => ({ ...campaign, path: store.campaignPath(campaign.id) });
+  server.registerTool(
+    "campaign_create",
+    {
+      title: "Create a campaign",
+      description: "Create a new campaign that holds characters and game state. Returns the campaign id that every character tool needs, and the folder where it is saved.",
+      inputSchema: external_exports.object({
+        name: external_exports.string().min(1).max(100).describe("Campaign name, in any language"),
+        description: external_exports.string().max(2e3).optional()
+      }),
+      outputSchema: external_exports.object({ campaign: campaignOutput })
+    },
+    async ({ name, description }) => {
+      try {
+        const campaign = withPath(await store.createCampaign({ name, description }));
+        return {
+          content: [
+            textBlock(`Created campaign "${campaign.name}" (id: ${campaign.id}) in ${campaign.path}.`)
+          ],
+          structuredContent: { campaign }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "campaign_list",
+    {
+      title: "List campaigns",
+      description: "List saved campaigns, most recently played first, with their ids.",
+      inputSchema: external_exports.object({}),
+      outputSchema: external_exports.object({ dataDir: external_exports.string(), campaigns: external_exports.array(campaignOutput) }),
+      annotations: { readOnlyHint: true, openWorldHint: false }
+    },
+    async () => {
+      try {
+        const campaigns = (await store.listCampaigns()).map(withPath);
+        const text = campaigns.length === 0 ? `No campaigns yet. Saves go to ${store.dataDir}.` : campaigns.map((campaign) => `${campaign.id}: ${campaign.name}`).join("\n");
+        return {
+          content: [textBlock(text)],
+          structuredContent: { dataDir: store.dataDir, campaigns }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+}
+
+// src/rules/equip.ts
+function equip(character, change) {
+  const next = structuredClone(character);
+  const events = [];
+  if (change.acOverride === null) {
+    delete next.acOverride;
+    events.push("AC override removed.");
+  } else if (change.acOverride !== void 0) {
+    next.acOverride = change.acOverride;
+    events.push(`AC set to ${change.acOverride}.`);
+  }
+  if (change.armor !== void 0) {
+    if (change.armor.trim().toLowerCase() === "none") {
+      delete next.armor;
+      events.push("Takes off armor.");
+    } else {
+      const data = findArmor(change.armor);
+      if (data === void 0 && next.acOverride === void 0) {
+        throw new RuleError(`"${change.armor}" is not SRD armor; give acOverride for armor outside the SRD.`);
+      }
+      next.armor = data?.name ?? change.armor;
+      events.push(`Wears ${next.armor}.`);
+    }
+  }
+  if (change.shield !== void 0 && change.shield !== next.shield) {
+    next.shield = change.shield;
+    events.push(change.shield ? "Takes up a Shield." : "Puts the Shield away.");
+  }
+  if (change.acBonus !== void 0 && change.acBonus !== next.acBonus) {
+    next.acBonus = change.acBonus;
+    events.push(`AC bonus ${formatModifier(change.acBonus)}.`);
+  }
+  const ac = armorClass(next);
+  events.push(`Armor Class: ${ac.breakdown}.`, ...ac.notes);
+  return { character: next, events };
 }
 
 // src/rules/leveling.ts
@@ -37981,7 +38351,38 @@ function registerCharacterTools(server, store, roller) {
       }
     }
   );
-  const int3 = external_exports.number().int();
+  server.registerTool(
+    "character_equip",
+    {
+      title: "Change armor and shield",
+      description: "Put on or take off armor (SRD armor names, or 'none') and a Shield, or set an AC bonus or a fixed AC for things outside the SRD. Returns the new Armor Class with its breakdown: armor base plus Dexterity (up to 2 for medium armor, none for heavy), Unarmored Defense for Barbarians and Monks, +2 for a Shield.",
+      inputSchema: external_exports.object({
+        campaign: campaignId,
+        character: characterId,
+        armor: external_exports.string().max(60).optional().describe("For example 'Chain Mail', or 'none'"),
+        shield: external_exports.boolean().optional(),
+        acBonus: external_exports.number().int().min(-10).max(10).optional(),
+        acOverride: external_exports.number().int().min(0).max(40).nullable().optional().describe("null removes the override")
+      }),
+      outputSchema: outcomeOutput,
+      annotations: changes
+    },
+    async ({ campaign, character, armor: armor2, shield, acBonus, acOverride }) => {
+      try {
+        const outcome = await commit(
+          "character_equip",
+          campaign,
+          character,
+          (sheet) => equip(sheet, { armor: armor2, shield, acBonus, acOverride }),
+          { armor: armor2, shield, acBonus, acOverride }
+        );
+        return outcomeResult(outcome.character, outcome.events);
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  const int5 = external_exports.number().int();
   server.registerTool(
     "character_check",
     {
@@ -38005,10 +38406,10 @@ function registerCharacterTools(server, store, roller) {
         ability: abilitySchema,
         skill: skillSchema.nullable(),
         proficient: external_exports.boolean(),
-        modifiers: external_exports.object({ ability: int3, proficiency: int3, exhaustion: int3, bonus: int3 }),
+        modifiers: external_exports.object({ ability: int5, proficiency: int5, exhaustion: int5, bonus: int5 }),
         automaticFailure: external_exports.boolean(),
-        total: int3.nullable(),
-        dc: int3.nullable(),
+        total: int5.nullable(),
+        dc: int5.nullable(),
         success: external_exports.boolean().nullable(),
         roll: rollOutput.nullable(),
         notes: external_exports.array(external_exports.string()),
@@ -38050,20 +38451,450 @@ function registerCharacterTools(server, store, roller) {
   );
 }
 
+// src/rules/attack.ts
+var ATTACKER_REMINDERS = [
+  "blinded",
+  "frightened",
+  "prone",
+  "restrained",
+  "invisible",
+  "incapacitated",
+  "paralyzed",
+  "petrified",
+  "stunned",
+  "unconscious"
+];
+function isProficientWith(character, weapon) {
+  const starting = findClass(character.classes[0]?.name ?? "");
+  if (starting === void 0) return false;
+  if (weapon.category === "simple") return true;
+  switch (starting.martialWeapons) {
+    case "all":
+      return true;
+    case "light":
+      return weapon.properties.includes("Light");
+    case "finesse-or-light":
+      return weapon.properties.includes("Finesse") || weapon.properties.includes("Light");
+    case "none":
+      return false;
+  }
+}
+function signed3(value) {
+  if (value === 0) return "";
+  return value < 0 ? `${value}` : `+${value}`;
+}
+function criticalDice(damage) {
+  const match = /^(\d+)d(\d+)$/.exec(damage);
+  return match === null ? damage : `${Number(match[1]) * 2}d${match[2]}`;
+}
+function weaponAttack(character, input2, roller) {
+  assertAlive(character);
+  const weapon = findWeapon(input2.weapon);
+  if (weapon === void 0) throw new RuleError(`"${input2.weapon}" is not an SRD 5.2.1 weapon.`);
+  const notes = [];
+  const str = abilityModifier(character.abilities.str);
+  const dex = abilityModifier(character.abilities.dex);
+  let ability = weapon.kind === "ranged" ? "dex" : "str";
+  if (weapon.properties.includes("Finesse")) ability = input2.ability ?? (dex >= str ? "dex" : "str");
+  else if (input2.ability !== void 0 && input2.ability !== ability) {
+    throw new RuleError(`Only Finesse weapons can choose the ability; ${weapon.name} uses ${ability === "str" ? "Strength" : "Dexterity"}.`);
+  }
+  const abilityMod = ability === "str" ? str : dex;
+  const proficient = input2.proficient ?? isProficientWith(character, weapon);
+  if (!proficient) notes.push(`Not proficient with ${weapon.name}: no Proficiency Bonus on the attack roll.`);
+  const proficiency = proficient ? proficiencyBonus(Math.min(totalLevel(character), MAX_LEVEL)) : 0;
+  const exhaustion = character.exhaustion > 0 ? -2 * character.exhaustion : 0;
+  if (exhaustion !== 0) notes.push(`Exhaustion level ${character.exhaustion}: ${exhaustion} to the attack roll.`);
+  let disadvantage = input2.disadvantage ?? false;
+  if (character.conditions.includes("poisoned")) {
+    disadvantage = true;
+    notes.push("Poisoned: Disadvantage on attack rolls.");
+  }
+  const reminders = character.conditions.filter((condition) => ATTACKER_REMINDERS.includes(condition));
+  if (reminders.length > 0) {
+    notes.push(`Check how ${reminders.map(conditionName).join(", ")} affects this attack; not applied automatically.`);
+  }
+  const advantage = input2.advantage ?? false;
+  let mode = "normal";
+  if (advantage && disadvantage) notes.push("Advantage and Disadvantage cancel out.");
+  else if (advantage) mode = "advantage";
+  else if (disadvantage) mode = "disadvantage";
+  const attack = roll(
+    `1d20${signed3(abilityMod)}${signed3(proficiency)}${signed3(input2.attackBonus ?? 0)}${signed3(exhaustion)}`,
+    { mode, roller }
+  );
+  const natural = attack.d20?.natural ?? 0;
+  const critical = natural === 20;
+  const targetAc = input2.targetAc ?? null;
+  let hit = targetAc === null ? null : attack.total >= targetAc;
+  if (natural === 20) hit = true;
+  if (natural === 1) hit = false;
+  let damage = null;
+  if (hit !== false) {
+    let dice = weapon.damage;
+    if (input2.twoHanded) {
+      if (weapon.versatile !== null) dice = weapon.versatile;
+      else notes.push(`${weapon.name} is not Versatile; two hands change nothing.`);
+    }
+    const term = critical ? criticalDice(dice) : dice;
+    damage = roll(`${term}${signed3(abilityMod)}${signed3(input2.damageBonus ?? 0)}`, { roller });
+    if (critical) notes.push("Critical Hit: the damage dice are rolled twice.");
+  }
+  return {
+    weapon: weapon.name,
+    ability,
+    proficient,
+    attack,
+    natural,
+    critical,
+    hit,
+    targetAc,
+    damage,
+    damageTotal: damage === null ? 0 : Math.max(0, damage.total),
+    damageType: weapon.damageType,
+    notes
+  };
+}
+
+// src/tools/combat.ts
+var int3 = external_exports.number().int();
+var campaignId2 = external_exports.string().describe("Campaign id from campaign_list or campaign_create");
+var changes2 = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+var combatantStatus = external_exports.object({
+  id: external_exports.string(),
+  name: external_exports.string(),
+  kind: external_exports.enum(["character", "monster"]),
+  initiative: int3,
+  ac: int3,
+  hp: external_exports.object({ max: int3, current: int3, temp: int3 }),
+  defeated: external_exports.boolean(),
+  dying: external_exports.boolean(),
+  conditions: external_exports.array(external_exports.string())
+});
+var statusOutput = external_exports.object({ round: int3, turn: combatantStatus, order: external_exports.array(combatantStatus) });
+var damageFlags = {
+  critical: external_exports.boolean().optional().describe("The damage comes from a Critical Hit"),
+  resistance: external_exports.boolean().optional(),
+  vulnerability: external_exports.boolean().optional(),
+  immunity: external_exports.boolean().optional()
+};
+async function activeCombat(store, campaign) {
+  const combat = await store.getCombat(campaign);
+  if (combat === null) throw new RuleError(`No combat is running in ${campaign}; start one with combat_start.`);
+  return combat;
+}
+async function buildStatus(store, campaign, combat) {
+  const order = [];
+  for (const combatant of combat.combatants) {
+    if (combatant.kind === "character") {
+      const sheet = viewCharacter(await store.getCharacter(campaign, combatant.id));
+      order.push({
+        id: combatant.id,
+        name: sheet.name,
+        kind: "character",
+        initiative: combatant.initiative,
+        ac: sheet.armorClass,
+        hp: sheet.hp,
+        defeated: sheet.dead,
+        dying: sheet.dying,
+        conditions: sheet.conditions
+      });
+    } else {
+      order.push({
+        id: combatant.id,
+        name: combatant.name,
+        kind: "monster",
+        initiative: combatant.initiative,
+        ac: combatant.ac ?? 10,
+        hp: { max: combatant.hp?.max ?? 1, current: combatant.hp?.current ?? 0, temp: 0 },
+        defeated: combatant.defeated,
+        dying: false,
+        conditions: []
+      });
+    }
+  }
+  const turn = order[combat.turn] ?? order[0];
+  if (turn === void 0) throw new RuleError("The combat has no combatants.");
+  return { round: combat.round, turn, order };
+}
+function statusText(status) {
+  const lines = [`Round ${status.round}. Turn: ${status.turn.name}.`];
+  for (const entry of status.order) {
+    const state = entry.defeated ? "defeated" : entry.dying ? "dying" : `${entry.hp.current}/${entry.hp.max} HP`;
+    lines.push(`${entry.initiative} ${entry.name} (${entry.id}): AC ${entry.ac}, ${state}`);
+  }
+  return lines.join("\n");
+}
+async function damageCombatant(store, campaign, combat, target, amount2, options, source) {
+  const index = combat.combatants.findIndex((entry) => entry.id === target);
+  const combatant = combat.combatants[index];
+  if (combatant === void 0) throw new RuleError(`No combatant "${target}" in this combat; see combat_status.`);
+  if (combatant.kind === "character") {
+    const outcome = applyDamage(await store.getCharacter(campaign, combatant.id), amount2, options);
+    await store.saveCharacter(campaign, outcome.character);
+    await store.appendLog(campaign, { tool: "combat_damage", character: combatant.id, amount: amount2, source, events: outcome.events });
+    return { combat, events: outcome.events };
+  }
+  const result = damageMonster(combatant, amount2, options);
+  const next = structuredClone(combat);
+  next.combatants[index] = result.combatant;
+  await store.saveCombat(campaign, next);
+  await store.appendLog(campaign, { tool: "combat_damage", monster: combatant.id, amount: amount2, source, events: result.events });
+  return { combat: next, events: result.events };
+}
+function registerCombatTools(server, store, roller) {
+  server.registerTool(
+    "combat_start",
+    {
+      title: "Start a combat",
+      description: "Start a combat in a campaign. The engine rolls Initiative for every combatant: a Dexterity check for each character (with Exhaustion and conditions), and one roll per group of identical monsters, with Disadvantage for the surprised. Returns the turn order; monsters get ids such as goblin-1.",
+      inputSchema: external_exports.object({
+        campaign: campaignId2,
+        characters: external_exports.array(external_exports.string()).optional().describe("Character ids"),
+        monsters: external_exports.array(
+          external_exports.object({
+            name: external_exports.string().min(1).max(60),
+            count: external_exports.number().int().min(1).max(20).optional(),
+            ac: external_exports.number().int().min(1).max(40),
+            hpMax: external_exports.number().int().min(1).max(1e3),
+            initiativeBonus: external_exports.number().int().min(-10).max(20).optional()
+          })
+        ).optional(),
+        surprised: external_exports.array(external_exports.string()).optional().describe("Character ids or monster names that are surprised"),
+        replace: external_exports.boolean().optional().describe("End a running combat and start a new one")
+      }),
+      outputSchema: statusOutput.extend({
+        initiativeRolls: external_exports.array(external_exports.object({ ids: external_exports.array(external_exports.string()), name: external_exports.string(), breakdown: external_exports.string(), total: int3 }))
+      }),
+      annotations: changes2
+    },
+    async ({ campaign, characters = [], monsters = [], surprised = [], replace }) => {
+      try {
+        if (await store.getCombat(campaign) !== null && !replace) {
+          throw new RuleError(`A combat is already running in ${campaign}; use combat_status, or set replace.`);
+        }
+        const sheets = [];
+        for (const id of characters) sheets.push(await store.getCharacter(campaign, id));
+        const { combat, rolls } = startCombat(sheets, monsters, surprised, roller, (/* @__PURE__ */ new Date()).toISOString());
+        await store.saveCombat(campaign, combat);
+        await store.appendLog(campaign, { tool: "combat_start", initiative: rolls.map((r) => ({ name: r.name, total: r.total })) });
+        const status = await buildStatus(store, campaign, combat);
+        return {
+          content: [textBlock(`${rolls.map((r) => `${r.name}: ${r.breakdown}`).join("\n")}
+${statusText(status)}`)],
+          structuredContent: { ...status, initiativeRolls: rolls }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "combat_status",
+    {
+      title: "Show the combat",
+      description: "Show the running combat: round, whose turn it is, and every combatant's Initiative, AC, Hit Points and state.",
+      inputSchema: external_exports.object({ campaign: campaignId2 }),
+      outputSchema: statusOutput,
+      annotations: { readOnlyHint: true, openWorldHint: false }
+    },
+    async ({ campaign }) => {
+      try {
+        const status = await buildStatus(store, campaign, await activeCombat(store, campaign));
+        return { content: [textBlock(statusText(status))], structuredContent: status };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "combat_next_turn",
+    {
+      title: "Next turn",
+      description: "End the current turn and move to the next combatant in Initiative order, skipping defeated monsters and dead characters; a new round starts after the last combatant. Reminds when a dying character must roll a Death Saving Throw.",
+      inputSchema: external_exports.object({ campaign: campaignId2 }),
+      outputSchema: statusOutput.extend({ newRound: external_exports.boolean(), reminders: external_exports.array(external_exports.string()) }),
+      annotations: changes2
+    },
+    async ({ campaign }) => {
+      try {
+        const combat = await activeCombat(store, campaign);
+        const before = await buildStatus(store, campaign, combat);
+        const out = new Set(before.order.filter((entry) => entry.defeated).map((entry) => entry.id));
+        const { combat: next, newRound } = advanceTurn(combat, (combatant) => out.has(combatant.id));
+        await store.saveCombat(campaign, next);
+        const status = await buildStatus(store, campaign, next);
+        const reminders = [];
+        if (newRound) reminders.push(`Round ${status.round} begins.`);
+        if (status.turn.dying) {
+          reminders.push(`${status.turn.name} is dying: roll a Death Saving Throw with character_death_save.`);
+        }
+        return {
+          content: [textBlock([...reminders, statusText(status)].join("\n"))],
+          structuredContent: { ...status, newRound, reminders }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "combat_damage",
+    {
+      title: "Damage a combatant",
+      description: "Apply damage to a combatant by id: a monster loses Hit Points and dies at 0; a character goes through the full character damage rules. Pass damage that was already rolled.",
+      inputSchema: external_exports.object({
+        campaign: campaignId2,
+        target: external_exports.string().describe("Combatant id from combat_status"),
+        amount: external_exports.number().int().min(0).max(1e4),
+        ...damageFlags,
+        source: external_exports.string().max(200).optional()
+      }),
+      outputSchema: statusOutput.extend({ target: external_exports.string(), events: external_exports.array(external_exports.string()) }),
+      annotations: changes2
+    },
+    async ({ campaign, target, amount: amount2, critical, resistance, vulnerability, immunity, source }) => {
+      try {
+        const combat = await activeCombat(store, campaign);
+        const result = await damageCombatant(store, campaign, combat, target, amount2, { critical, resistance, vulnerability, immunity }, source);
+        const status = await buildStatus(store, campaign, result.combat);
+        return {
+          content: [textBlock([...result.events, statusText(status)].join("\n"))],
+          structuredContent: { ...status, target, events: result.events }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "combat_end",
+    {
+      title: "End the combat",
+      description: "End the running combat and report who was defeated and who is still standing.",
+      inputSchema: external_exports.object({ campaign: campaignId2 }),
+      outputSchema: external_exports.object({ rounds: int3, defeated: external_exports.array(external_exports.string()), standing: external_exports.array(external_exports.string()) }),
+      annotations: changes2
+    },
+    async ({ campaign }) => {
+      try {
+        const status = await buildStatus(store, campaign, await activeCombat(store, campaign));
+        const defeated = status.order.filter((entry) => entry.defeated).map((entry) => entry.name);
+        const standing = status.order.filter((entry) => !entry.defeated).map((entry) => entry.name);
+        await store.endCombat(campaign);
+        await store.appendLog(campaign, { tool: "combat_end", rounds: status.round, defeated, standing });
+        return {
+          content: [textBlock(`Combat over after ${status.round} rounds. Defeated: ${defeated.join(", ") || "none"}.`)],
+          structuredContent: { rounds: status.round, defeated, standing }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "character_attack",
+    {
+      title: "Make a weapon attack",
+      description: "Make a weapon attack for a character with an SRD weapon: the engine rolls the attack (Strength for melee, Dexterity for ranged, the better one for Finesse, plus the Proficiency Bonus when proficient), applies natural 20 and natural 1, and rolls damage (dice twice on a Critical Hit; Versatile with twoHanded). Give target, a combatant id in the running combat, to use its AC and apply the damage on a hit; or give targetAc.",
+      inputSchema: external_exports.object({
+        campaign: campaignId2,
+        character: external_exports.string().describe("Attacking character's id"),
+        weapon: external_exports.string().min(1).max(40).describe("SRD weapon name, for example 'Longsword'"),
+        target: external_exports.string().optional().describe("Combatant id in the running combat"),
+        targetAc: external_exports.number().int().min(1).max(40).optional(),
+        ability: external_exports.enum(["str", "dex"]).optional().describe("Finesse weapons only"),
+        twoHanded: external_exports.boolean().optional().describe("Versatile weapons wielded with two hands"),
+        advantage: external_exports.boolean().optional(),
+        disadvantage: external_exports.boolean().optional(),
+        proficient: external_exports.boolean().optional().describe("Override the proficiency from the starting class"),
+        attackBonus: external_exports.number().int().min(-10).max(10).optional(),
+        damageBonus: external_exports.number().int().min(-10).max(20).optional()
+      }),
+      outputSchema: external_exports.object({
+        attacker: external_exports.string(),
+        target: external_exports.string().nullable(),
+        weapon: external_exports.string(),
+        ability: external_exports.enum(["str", "dex"]),
+        proficient: external_exports.boolean(),
+        attack: rollOutput,
+        natural: int3,
+        critical: external_exports.boolean(),
+        hit: external_exports.boolean().nullable(),
+        targetAc: int3.nullable(),
+        damage: rollOutput.nullable(),
+        damageTotal: int3,
+        damageType: external_exports.string(),
+        notes: external_exports.array(external_exports.string()),
+        applied: external_exports.array(external_exports.string())
+      }),
+      annotations: changes2
+    },
+    async (input2) => {
+      try {
+        const sheet = await store.getCharacter(input2.campaign, input2.character);
+        let targetAc = input2.targetAc;
+        let combat = null;
+        if (input2.target !== void 0) {
+          combat = await activeCombat(store, input2.campaign);
+          const status = await buildStatus(store, input2.campaign, combat);
+          const entry = status.order.find((candidate) => candidate.id === input2.target);
+          if (entry === void 0) throw new RuleError(`No combatant "${input2.target}" in this combat; see combat_status.`);
+          if (entry.defeated) throw new RuleError(`${entry.name} is already defeated.`);
+          targetAc = entry.ac;
+        }
+        const result = weaponAttack(sheet, { ...input2, targetAc }, roller);
+        let applied = [];
+        if (combat !== null && input2.target !== void 0 && result.hit === true) {
+          const damage = await damageCombatant(
+            store,
+            input2.campaign,
+            combat,
+            input2.target,
+            result.damageTotal,
+            { critical: result.critical },
+            `${sheet.name}'s ${result.weapon}`
+          );
+          applied = damage.events;
+        }
+        await store.appendLog(input2.campaign, {
+          tool: "character_attack",
+          character: sheet.id,
+          weapon: result.weapon,
+          target: input2.target,
+          attack: result.attack.total,
+          hit: result.hit,
+          damage: result.damageTotal
+        });
+        const verdict = result.hit === null ? "" : result.hit ? result.critical ? " Critical Hit!" : " Hit." : " Miss.";
+        const lines = [`${sheet.name} attacks with ${result.weapon}: ${result.attack.breakdown}.${verdict}`];
+        if (result.damage !== null) lines.push(`Damage: ${result.damage.breakdown} ${result.damageType}.`);
+        lines.push(...result.notes, ...applied);
+        return {
+          content: [textBlock(lines.join("\n"))],
+          structuredContent: { attacker: sheet.id, target: input2.target ?? null, ...result, applied }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+}
+
 // src/tools/creation.ts
-var int2 = external_exports.number().int();
-var abilityNumbers2 = external_exports.object({ str: int2, dex: int2, con: int2, int: int2, wis: int2, cha: int2 });
-var equipmentOutput = external_exports.object({ option: external_exports.enum(["A", "B", "C"]), items: external_exports.array(external_exports.string()), gp: int2 });
+var int4 = external_exports.number().int();
+var abilityNumbers2 = external_exports.object({ str: int4, dex: int4, con: int4, int: int4, wis: int4, cha: int4 });
+var equipmentOutput = external_exports.object({ option: external_exports.enum(["A", "B", "C"]), items: external_exports.array(external_exports.string()), gp: int4 });
 var classOutput = external_exports.object({
   name: external_exports.string(),
-  hitDie: int2,
+  hitDie: int4,
   primaryAbilities: external_exports.array(abilitySchema),
   primaryAbilityRule: external_exports.enum(["all", "any"]),
   savingThrows: external_exports.array(abilitySchema),
-  level1HitPoints: int2,
-  fixedHitPointsPerLevel: int2,
+  level1HitPoints: int4,
+  fixedHitPointsPerLevel: int4,
   spellcasting: external_exports.object({ kind: external_exports.enum(["full", "half", "pact"]), ability: abilitySchema }).nullable(),
-  skillChoices: external_exports.object({ count: int2, from: external_exports.union([external_exports.array(skillSchema), external_exports.literal("any")]) }),
+  skillChoices: external_exports.object({ count: int4, from: external_exports.union([external_exports.array(skillSchema), external_exports.literal("any")]) }),
   startingEquipment: external_exports.array(equipmentOutput)
 });
 var backgroundOutput = external_exports.object({
@@ -38077,9 +38908,9 @@ var backgroundOutput = external_exports.object({
 var speciesOutput = external_exports.object({
   name: external_exports.string(),
   sizes: external_exports.array(external_exports.enum(["Medium", "Small"])),
-  speed: int2,
-  darkvision: int2,
-  hitPointsPerLevel: int2
+  speed: int4,
+  darkvision: int4,
+  hitPointsPerLevel: int4
 });
 var copyEquipment = (options) => options.map((option) => ({ option: option.option, items: [...option.items], gp: option.gp }));
 function registerCreationTools(server, store, roller) {
@@ -38095,11 +38926,11 @@ function registerCreationTools(server, store, roller) {
         classes: external_exports.array(classOutput).optional(),
         backgrounds: external_exports.array(backgroundOutput).optional(),
         species: external_exports.array(speciesOutput).optional(),
-        languages: external_exports.array(external_exports.object({ language: external_exports.string(), roll: external_exports.array(int2) })).optional(),
+        languages: external_exports.array(external_exports.object({ language: external_exports.string(), roll: external_exports.array(int4) })).optional(),
         rules: external_exports.object({
-          standardArray: external_exports.array(int2),
-          pointBuyCosts: external_exports.record(external_exports.string(), int2),
-          pointBuyBudget: int2,
+          standardArray: external_exports.array(int4),
+          pointBuyCosts: external_exports.record(external_exports.string(), int4),
+          pointBuyBudget: int4,
           backgroundIncreases: external_exports.string(),
           languages: external_exports.string()
         })
@@ -38164,9 +38995,9 @@ function registerCreationTools(server, store, roller) {
       }),
       outputSchema: external_exports.object({
         method: external_exports.string(),
-        scores: external_exports.array(int2),
+        scores: external_exports.array(int4),
         rolls: external_exports.array(rollOutput).optional(),
-        pointBuy: external_exports.object({ costs: abilityNumbers2, spent: int2, remaining: int2 }).optional()
+        pointBuy: external_exports.object({ costs: abilityNumbers2, spent: int4, remaining: int4 }).optional()
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
     },
@@ -38211,6 +39042,7 @@ function createServer(options) {
   registerCampaignTools(server, store);
   registerCharacterTools(server, store, roller);
   registerCreationTools(server, store, roller);
+  registerCombatTools(server, store, roller);
   return server;
 }
 

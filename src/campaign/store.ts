@@ -1,9 +1,10 @@
 // Campaign storage: one folder per campaign under <dataDir>/campaigns/<id>/ with
 // campaign.json, characters/<id>.json and an append-only log.jsonl.
 import { randomBytes } from "node:crypto";
-import { appendFile, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { combatSchema, type Combat } from "../combat/combat.js";
 import { characterSchema, type Character } from "../rules/character.js";
 import { ID_PATTERN, slugify } from "./slug.js";
 
@@ -215,6 +216,25 @@ export class CampaignStore {
       characters.push(await this.getCharacter(campaignId, id));
     }
     return characters.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  }
+
+  /** The campaign's active combat, or null when there is none. */
+  async getCombat(campaignId: string): Promise<Combat | null> {
+    await this.getCampaign(campaignId);
+    try {
+      return await readJson(join(this.campaignPath(campaignId), "combat.json"), combatSchema, "");
+    } catch (error) {
+      if (error instanceof NotFoundError) return null;
+      throw error;
+    }
+  }
+
+  async saveCombat(campaignId: string, combat: Combat): Promise<void> {
+    await writeJsonAtomic(join(this.campaignPath(campaignId), "combat.json"), combatSchema.parse(combat));
+  }
+
+  async endCombat(campaignId: string): Promise<void> {
+    await rm(join(this.campaignPath(campaignId), "combat.json"), { force: true });
   }
 
   /** Appends one JSON line to the campaign's log, for example every HP change. */

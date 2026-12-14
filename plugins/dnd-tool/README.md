@@ -39,6 +39,9 @@ They appear in Claude Code as `mcp__plugin_dnd-tool_engine__<tool>`.
 | `character_conditions` | Conditions and Exhaustion |
 | `character_spell_slot` | Spell slots and Pact Magic |
 | `character_rest` | Short and Long Rests |
+| `character_equip` | Armor, Shield and Armor Class |
+| `character_attack` | Weapon attacks |
+| `combat_start`, `combat_status`, `combat_next_turn`, `combat_damage`, `combat_end` | Initiative, turns and monsters in combat |
 
 Add when needed: `agents/`, `hooks/hooks.json` (commands reference plugin files through `${CLAUDE_PLUGIN_ROOT}`), `output-styles/`.
 

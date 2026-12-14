@@ -49,6 +49,10 @@ pdftotext -layout .cache/srd/SRD_CC_v5.2.1.pdf .cache/srd/SRD_CC_v5.2.1.txt
 | `src/rules/skills.ts` | Playing the Game: Skills table |
 | `src/rules/checks.ts` | Playing the Game: D20 Tests (success when the total equals or exceeds the target number); Rules Glossary: Exhaustion, Poisoned, Restrained, Paralyzed, Petrified, Stunned, Unconscious |
 | `src/data/origins.ts` | Character Origins: Background Descriptions (including Equipment); Species Descriptions (size, Speed, Darkvision, Dwarven Toughness); Character Creation: Standard Languages table |
+| `src/data/equipment.ts` | Equipment: Armor table; Weapons table |
+| `src/rules/armor.ts`, `src/rules/equip.ts` | Character Creation: base Armor Class 10 plus the Dexterity modifier; Equipment: Armor table and Shield; Barbarian and Monk: Unarmored Defense; Core <Class> Traits tables: Armor Training |
+| `src/rules/attack.ts` | Character Creation: melee and ranged attack bonus; Playing the Game: natural 20 and natural 1 on attack rolls, Critical Hits, damage can be 0 but not negative; Equipment: Finesse, Thrown and Versatile properties; Core <Class> Traits tables: Weapon Proficiencies |
+| `src/combat/combat.ts` | Playing the Game, Combat: Initiative (a Dexterity check, one roll for a group of identical creatures, Disadvantage when surprised); Dropping to 0 Hit Points: Monster Death |
 | `src/rules/creation.ts` | Character Creation, Step 3: Standard Array, Random Generation, Ability Score Point Costs table; Step 2 and Background Descriptions: background ability increases; Core <Class> Traits tables: Skill Proficiencies and Starting Equipment |
 
 Tests quote the SRD's own worked examples where it gives one (temporary Hit Points, Resistance and Vulnerability order, massive damage, healing above the maximum, temporary Hit Points not stacking, the Ranger 4 / Sorcerer 3 spell slots).
@@ -62,3 +66,7 @@ Where the SRD text leaves a choice open, the engine does this:
 - Multiclass spell slots add Paladin and Ranger levels together before halving and rounding up.
 - At 0 HP, damage that temporary Hit Points absorb completely doesn't cause a Death Saving Throw failure.
 - Regaining Hit Points from 0 removes the Unconscious condition, whatever caused it.
+- Weapon proficiency and armor training come from the starting class only; a later class's partial proficiencies are not added.
+- Initiative ties go to the higher Initiative bonus, then by name; the GM can reorder them.
+- Without armor, the engine uses the best Unarmored Defense the character's classes allow.
+- On attack rolls the engine applies Poisoned; other conditions on the attacker are listed for the DM to apply.

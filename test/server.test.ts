@@ -69,12 +69,19 @@ describe("engine MCP server (built bundle)", () => {
         "ability_scores",
         "campaign_create",
         "campaign_list",
+        "combat_damage",
+        "combat_end",
+        "combat_next_turn",
+        "combat_start",
+        "combat_status",
         "creation_options",
+        "character_attack",
         "character_check",
         "character_conditions",
         "character_create",
         "character_damage",
         "character_death_save",
+        "character_equip",
         "character_get",
         "character_heal",
         "character_level_up",
@@ -265,6 +272,57 @@ describe("campaigns and characters", () => {
       coins: { gp: 58 },
       hp: { max: 10 },
     });
+  });
+
+  it("runs a combat: Initiative, an attack on a monster, turns and the end", async () => {
+    await client.callTool({ name: "campaign_create", arguments: { name: "Arena" } });
+    await client.callTool({
+      name: "character_create",
+      arguments: {
+        campaign: "arena",
+        name: "Aria",
+        classes: [{ name: "Fighter", level: 3 }],
+        abilities: { str: 16, dex: 12, con: 14, int: 10, wis: 12, cha: 8 },
+        startingEquipment: { class: "A" },
+      },
+    });
+    const started = await client.callTool({
+      name: "combat_start",
+      arguments: {
+        campaign: "arena",
+        characters: ["aria"],
+        monsters: [{ name: "Goblin", count: 2, ac: 15, hpMax: 7, initiativeBonus: 2 }],
+      },
+    });
+    expect(started.isError).toBeFalsy();
+    const status = started.structuredContent as { order: Array<{ id: string; ac: number }> };
+    expect(status.order.map((entry) => entry.id).sort()).toEqual(["aria", "goblin-1", "goblin-2"]);
+    expect(status.order.find((entry) => entry.id === "aria")?.ac).toBe(16);
+
+    const attack = await client.callTool({
+      name: "character_attack",
+      arguments: { campaign: "arena", character: "aria", weapon: "Greatsword", target: "goblin-1" },
+    });
+    expect(attack.isError).toBeFalsy();
+    const result = attack.structuredContent as { targetAc: number; hit: boolean; applied: string[] };
+    expect(result.targetAc).toBe(15);
+    expect(result.applied.length > 0).toBe(result.hit);
+
+    const turn = await client.callTool({ name: "combat_next_turn", arguments: { campaign: "arena" } });
+    expect((turn.structuredContent as { round: number }).round).toBeGreaterThanOrEqual(1);
+
+    const hit = await client.callTool({
+      name: "combat_damage",
+      arguments: { campaign: "arena", target: "goblin-2", amount: 7 },
+    });
+    expect((hit.structuredContent as { events: string[] }).events).toContain(
+      "Goblin 2 drops to 0 HP and dies (a GM may treat a monster like a character instead).",
+    );
+
+    const ended = await client.callTool({ name: "combat_end", arguments: { campaign: "arena" } });
+    expect((ended.structuredContent as { defeated: string[] }).defeated).toContain("Goblin 2");
+    const again = await client.callTool({ name: "combat_status", arguments: { campaign: "arena" } });
+    expect(again.isError).toBe(true);
   });
 
   it("reports an unknown campaign as a tool error", async () => {
