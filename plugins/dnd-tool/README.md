@@ -20,6 +20,7 @@ Players need Node.js 20 or later: the engine runs as a local MCP server.
 | `.mcp.json` | Starts the bundled engine as the `engine` MCP server, with saves in `${CLAUDE_PLUGIN_DATA}` |
 | `server/index.mjs` | The engine, built from `src/` by `npm run build`. Do not edit by hand |
 | `commands/roll.md` | `/dnd-tool:roll <dice> [adv\|dis] [reason]`: dice rolls through the engine |
+| `skills/create-character/SKILL.md` | `/dnd-tool:create-character`: guided character creation in the player's language |
 
 ## Engine tools
 
@@ -29,6 +30,7 @@ They appear in Claude Code as `mcp__plugin_dnd-tool_engine__<tool>`.
 | --- | --- |
 | `roll` | Dice rolls |
 | `campaign_create`, `campaign_list` | Campaigns |
+| `creation_options`, `ability_scores` | SRD choices and ability score methods for new characters |
 | `character_create`, `character_get`, `character_list`, `character_update` | Character sheets and XP |
 | `character_level_up` | Leveling up and multiclassing |
 | `character_check` | Ability checks, skill checks and saving throws |
@@ -38,7 +40,7 @@ They appear in Claude Code as `mcp__plugin_dnd-tool_engine__<tool>`.
 | `character_spell_slot` | Spell slots and Pact Magic |
 | `character_rest` | Short and Long Rests |
 
-Add when needed: `skills/`, `agents/`, `hooks/hooks.json` (commands reference plugin files through `${CLAUDE_PLUGIN_ROOT}`), `output-styles/`.
+Add when needed: `agents/`, `hooks/hooks.json` (commands reference plugin files through `${CLAUDE_PLUGIN_ROOT}`), `output-styles/`.
 
 ## Legal
 

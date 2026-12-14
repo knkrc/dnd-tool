@@ -48,7 +48,8 @@ pdftotext -layout .cache/srd/SRD_CC_v5.2.1.pdf .cache/srd/SRD_CC_v5.2.1.txt
 | `src/rules/character.ts` (view) | Character Creation: Passive Perception, Spell save DC and Spell attack bonus formulas |
 | `src/rules/skills.ts` | Playing the Game: Skills table |
 | `src/rules/checks.ts` | Playing the Game: D20 Tests (success when the total equals or exceeds the target number); Rules Glossary: Exhaustion, Poisoned, Restrained, Paralyzed, Petrified, Stunned, Unconscious |
-| `src/data/origins.ts` | Character Origins: Background Descriptions; Species Descriptions (size, Speed, Darkvision, Dwarven Toughness) |
+| `src/data/origins.ts` | Character Origins: Background Descriptions (including Equipment); Species Descriptions (size, Speed, Darkvision, Dwarven Toughness); Character Creation: Standard Languages table |
+| `src/rules/creation.ts` | Character Creation, Step 3: Standard Array, Random Generation, Ability Score Point Costs table; Step 2 and Background Descriptions: background ability increases; Core <Class> Traits tables: Skill Proficiencies and Starting Equipment |
 
 Tests quote the SRD's own worked examples where it gives one (temporary Hit Points, Resistance and Vulnerability order, massive damage, healing above the maximum, temporary Hit Points not stacking, the Ranger 4 / Sorcerer 3 spell slots).
 

@@ -10,6 +10,12 @@ import {
 } from "./abilities.js";
 import { MAX_LEVEL, levelForXp, proficiencyBonus } from "./advancement.js";
 import { LISTED_CONDITIONS, MAX_EXHAUSTION } from "./conditions.js";
+import {
+  applyBackgroundIncreases,
+  equipmentOption,
+  validateClassSkills,
+  type AbilityIncreases,
+} from "./creation.js";
 import { RuleError } from "./errors.js";
 import { SKILLS, SKILL_ABILITIES, type Skill } from "./skills.js";
 import { pactMagicSlots, spellSlotMaxima } from "./spellcasting.js";
@@ -55,6 +61,13 @@ export const characterSchema = z.object({
   feats: z.array(z.string().max(100)).default([]),
   speed: z.number().int().min(0).max(200).default(30),
   darkvision: z.number().int().min(0).max(300).default(0),
+  size: z.enum(["Medium", "Small"]).optional(),
+  alignment: z.string().max(40).optional(),
+  languages: z.array(z.string().max(50)).default([]),
+  equipment: z.array(z.string().max(120)).default([]),
+  coins: z
+    .object({ cp: count, sp: count, ep: count, gp: count, pp: count })
+    .default({ cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }),
   xp: count,
   hp: z.object({ max: z.number().int().min(1), current: count, temp: count }),
   hitDiceSpent: z.object({ d6: count, d8: count, d10: count, d12: count }),
@@ -180,15 +193,29 @@ export interface NewCharacter {
   name: string;
   /** The starting class first: it gives level 1 Hit Points and saving throw proficiencies. */
   classes: NewCharacterClass[];
+  /** Ability scores; with backgroundIncreases these are the scores before the increases. */
   abilities: AbilityScores;
+  /** Background ability increases: +2 and +1, or +1 to all three of the background's abilities. */
+  backgroundIncreases?: AbilityIncreases | undefined;
   hpMax?: number | undefined;
   species?: string | undefined;
+  size?: "Medium" | "Small" | undefined;
   background?: string | undefined;
+  /** The starting class's Skill Proficiencies choice, checked against its list. */
+  classSkills?: Skill[] | undefined;
+  /** Other skill proficiencies, for example from a species trait. */
   skills?: Skill[] | undefined;
   savingThrows?: Ability[] | undefined;
   feats?: string[] | undefined;
   speed?: number | undefined;
   darkvision?: number | undefined;
+  /** Languages besides Common, which every character knows. */
+  languages?: string[] | undefined;
+  /** Lettered Starting Equipment choices for the starting class and the background. */
+  startingEquipment?: { class?: string | undefined; background?: string | undefined } | undefined;
+  equipment?: string[] | undefined;
+  gp?: number | undefined;
+  alignment?: string | undefined;
   xp?: number | undefined;
   notes?: string | undefined;
 }
@@ -222,9 +249,46 @@ export function newCharacter(input: NewCharacter, id: string, now: string): Char
   const species = input.species === undefined ? undefined : findSpecies(input.species);
   const background = input.background === undefined ? undefined : findBackground(input.background);
   const startingClass = classes[0] === undefined ? undefined : findClass(classes[0].name);
+
+  let abilities = input.abilities;
+  if (input.backgroundIncreases !== undefined) {
+    if (background === undefined) {
+      throw new RuleError("backgroundIncreases needs one of the SRD backgrounds: Acolyte, Criminal, Sage or Soldier.");
+    }
+    abilities = applyBackgroundIncreases(abilities, background, input.backgroundIncreases);
+  }
+
+  let classSkills: Skill[] = [];
+  if (input.classSkills !== undefined) {
+    if (startingClass === undefined) {
+      throw new RuleError("classSkills needs an SRD starting class; pass the skills in skills instead.");
+    }
+    classSkills = validateClassSkills(startingClass, input.classSkills);
+  }
+
+  if (input.size !== undefined && species !== undefined && !species.sizes.includes(input.size)) {
+    throw new RuleError(`A ${species.name} is ${species.sizes.join(" or ")}, not ${input.size}.`);
+  }
+  const size = input.size ?? (species?.sizes.length === 1 ? species.sizes[0] : undefined);
+
+  const equipment = [...(input.equipment ?? [])];
+  let gp = input.gp ?? 0;
+  const choice = input.startingEquipment;
+  if (choice?.class !== undefined) {
+    if (startingClass === undefined) throw new RuleError("Starting Equipment choices need an SRD starting class.");
+    const option = equipmentOption(startingClass.startingEquipment, choice.class, startingClass.name);
+    equipment.unshift(...option.items);
+    gp += option.gp;
+  }
+  if (choice?.background !== undefined) {
+    if (background === undefined) throw new RuleError("A background Starting Equipment choice needs an SRD background.");
+    const option = equipmentOption(background.equipment, choice.background, background.name);
+    equipment.push(...option.items);
+    gp += option.gp;
+  }
+
   const hpMax =
-    input.hpMax ??
-    computeHitPointMaximum(classes, input.abilities.con, species?.hitPointsPerLevel ?? 0);
+    input.hpMax ?? computeHitPointMaximum(classes, abilities.con, species?.hitPointsPerLevel ?? 0);
 
   return characterSchema.parse({
     schemaVersion: 1,
@@ -234,12 +298,17 @@ export function newCharacter(input: NewCharacter, id: string, now: string): Char
     species: species?.name ?? input.species,
     background: background?.name ?? input.background,
     classes,
-    abilities: input.abilities,
+    abilities,
     savingThrows: input.savingThrows ?? [...(startingClass?.savingThrows ?? [])],
-    skills: unique([...(input.skills ?? []), ...(background?.skills ?? [])]),
+    skills: unique([...classSkills, ...(input.skills ?? []), ...(background?.skills ?? [])]),
     feats: unique([...(input.feats ?? []), ...(background ? [background.feat] : [])]),
     speed: input.speed ?? species?.speed ?? 30,
     darkvision: input.darkvision ?? species?.darkvision ?? 0,
+    size,
+    alignment: input.alignment,
+    languages: unique(["Common", ...(input.languages ?? [])]),
+    equipment,
+    coins: { cp: 0, sp: 0, ep: 0, gp, pp: 0 },
     xp: input.xp ?? 0,
     hp: { max: hpMax, current: hpMax, temp: 0 },
     hitDiceSpent: { d6: 0, d8: 0, d10: 0, d12: 0 },

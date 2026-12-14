@@ -35579,7 +35579,9 @@ var CLASSES = [
     primaryAbilityRule: "all",
     savingThrows: ["str", "con"],
     level1HitPoints: 12,
-    fixedHitPointsPerLevel: 7
+    fixedHitPointsPerLevel: 7,
+    skillChoices: { count: 2, from: ["animal-handling", "athletics", "intimidation", "nature", "perception", "survival"] },
+    startingEquipment: [{ option: "A", items: ["Greataxe", "4 Handaxes", "Explorer's Pack"], gp: 15 }, { option: "B", items: [], gp: 75 }]
   },
   {
     name: "Bard",
@@ -35589,7 +35591,9 @@ var CLASSES = [
     savingThrows: ["dex", "cha"],
     level1HitPoints: 8,
     fixedHitPointsPerLevel: 5,
-    spellcasting: { kind: "full", ability: "cha" }
+    spellcasting: { kind: "full", ability: "cha" },
+    skillChoices: { count: 3, from: "any" },
+    startingEquipment: [{ option: "A", items: ["Leather Armor", "2 Daggers", "Musical Instrument of your choice", "Entertainer's Pack"], gp: 19 }, { option: "B", items: [], gp: 90 }]
   },
   {
     name: "Cleric",
@@ -35599,7 +35603,9 @@ var CLASSES = [
     savingThrows: ["wis", "cha"],
     level1HitPoints: 8,
     fixedHitPointsPerLevel: 5,
-    spellcasting: { kind: "full", ability: "wis" }
+    spellcasting: { kind: "full", ability: "wis" },
+    skillChoices: { count: 2, from: ["history", "insight", "medicine", "persuasion", "religion"] },
+    startingEquipment: [{ option: "A", items: ["Chain Shirt", "Shield", "Mace", "Holy Symbol", "Priest's Pack"], gp: 7 }, { option: "B", items: [], gp: 110 }]
   },
   {
     name: "Druid",
@@ -35609,7 +35615,9 @@ var CLASSES = [
     savingThrows: ["int", "wis"],
     level1HitPoints: 8,
     fixedHitPointsPerLevel: 5,
-    spellcasting: { kind: "full", ability: "wis" }
+    spellcasting: { kind: "full", ability: "wis" },
+    skillChoices: { count: 2, from: ["animal-handling", "arcana", "insight", "medicine", "nature", "perception", "religion", "survival"] },
+    startingEquipment: [{ option: "A", items: ["Leather Armor", "Shield", "Sickle", "Druidic Focus (Quarterstaff)", "Explorer's Pack", "Herbalism Kit"], gp: 9 }, { option: "B", items: [], gp: 50 }]
   },
   {
     name: "Fighter",
@@ -35618,7 +35626,9 @@ var CLASSES = [
     primaryAbilityRule: "any",
     savingThrows: ["str", "con"],
     level1HitPoints: 10,
-    fixedHitPointsPerLevel: 6
+    fixedHitPointsPerLevel: 6,
+    skillChoices: { count: 2, from: ["acrobatics", "animal-handling", "athletics", "history", "insight", "intimidation", "persuasion", "perception", "survival"] },
+    startingEquipment: [{ option: "A", items: ["Chain Mail", "Greatsword", "Flail", "8 Javelins", "Dungeoneer's Pack"], gp: 4 }, { option: "B", items: ["Studded Leather Armor", "Scimitar", "Shortsword", "Longbow", "20 Arrows", "Quiver", "Dungeoneer's Pack"], gp: 11 }, { option: "C", items: [], gp: 155 }]
   },
   {
     name: "Monk",
@@ -35627,7 +35637,9 @@ var CLASSES = [
     primaryAbilityRule: "all",
     savingThrows: ["str", "dex"],
     level1HitPoints: 8,
-    fixedHitPointsPerLevel: 5
+    fixedHitPointsPerLevel: 5,
+    skillChoices: { count: 2, from: ["acrobatics", "athletics", "history", "insight", "religion", "stealth"] },
+    startingEquipment: [{ option: "A", items: ["Spear", "5 Daggers", "Artisan's Tools or Musical Instrument chosen for the tool proficiency", "Explorer's Pack"], gp: 11 }, { option: "B", items: [], gp: 50 }]
   },
   {
     name: "Paladin",
@@ -35637,7 +35649,9 @@ var CLASSES = [
     savingThrows: ["wis", "cha"],
     level1HitPoints: 10,
     fixedHitPointsPerLevel: 6,
-    spellcasting: { kind: "half", ability: "cha" }
+    spellcasting: { kind: "half", ability: "cha" },
+    skillChoices: { count: 2, from: ["athletics", "insight", "intimidation", "medicine", "persuasion", "religion"] },
+    startingEquipment: [{ option: "A", items: ["Chain Mail", "Shield", "Longsword", "6 Javelins", "Holy Symbol", "Priest's Pack"], gp: 9 }, { option: "B", items: [], gp: 150 }]
   },
   {
     name: "Ranger",
@@ -35647,7 +35661,9 @@ var CLASSES = [
     savingThrows: ["str", "dex"],
     level1HitPoints: 10,
     fixedHitPointsPerLevel: 6,
-    spellcasting: { kind: "half", ability: "wis" }
+    spellcasting: { kind: "half", ability: "wis" },
+    skillChoices: { count: 3, from: ["animal-handling", "athletics", "insight", "investigation", "nature", "perception", "stealth", "survival"] },
+    startingEquipment: [{ option: "A", items: ["Studded Leather Armor", "Scimitar", "Shortsword", "Longbow", "20 Arrows", "Quiver", "Druidic Focus (sprig of mistletoe)", "Explorer's Pack"], gp: 7 }, { option: "B", items: [], gp: 150 }]
   },
   {
     name: "Rogue",
@@ -35656,7 +35672,9 @@ var CLASSES = [
     primaryAbilityRule: "all",
     savingThrows: ["dex", "int"],
     level1HitPoints: 8,
-    fixedHitPointsPerLevel: 5
+    fixedHitPointsPerLevel: 5,
+    skillChoices: { count: 4, from: ["acrobatics", "athletics", "deception", "insight", "intimidation", "investigation", "perception", "persuasion", "sleight-of-hand", "stealth"] },
+    startingEquipment: [{ option: "A", items: ["Leather Armor", "2 Daggers", "Shortsword", "Shortbow", "20 Arrows", "Quiver", "Thieves' Tools", "Burglar's Pack"], gp: 8 }, { option: "B", items: [], gp: 100 }]
   },
   {
     name: "Sorcerer",
@@ -35666,7 +35684,9 @@ var CLASSES = [
     savingThrows: ["con", "cha"],
     level1HitPoints: 6,
     fixedHitPointsPerLevel: 4,
-    spellcasting: { kind: "full", ability: "cha" }
+    spellcasting: { kind: "full", ability: "cha" },
+    skillChoices: { count: 2, from: ["arcana", "deception", "insight", "intimidation", "persuasion", "religion"] },
+    startingEquipment: [{ option: "A", items: ["Spear", "2 Daggers", "Arcane Focus (crystal)", "Dungeoneer's Pack"], gp: 28 }, { option: "B", items: [], gp: 50 }]
   },
   {
     name: "Warlock",
@@ -35676,7 +35696,9 @@ var CLASSES = [
     savingThrows: ["wis", "cha"],
     level1HitPoints: 8,
     fixedHitPointsPerLevel: 5,
-    spellcasting: { kind: "pact", ability: "cha" }
+    spellcasting: { kind: "pact", ability: "cha" },
+    skillChoices: { count: 2, from: ["arcana", "deception", "history", "intimidation", "investigation", "nature", "religion"] },
+    startingEquipment: [{ option: "A", items: ["Leather Armor", "Sickle", "2 Daggers", "Arcane Focus (orb)", "Book (occult lore)", "Scholar's Pack"], gp: 15 }, { option: "B", items: [], gp: 100 }]
   },
   {
     name: "Wizard",
@@ -35686,7 +35708,9 @@ var CLASSES = [
     savingThrows: ["int", "wis"],
     level1HitPoints: 6,
     fixedHitPointsPerLevel: 4,
-    spellcasting: { kind: "full", ability: "int" }
+    spellcasting: { kind: "full", ability: "int" },
+    skillChoices: { count: 2, from: ["arcana", "history", "insight", "investigation", "medicine", "nature", "religion"] },
+    startingEquipment: [{ option: "A", items: ["2 Daggers", "Arcane Focus (Quarterstaff)", "Robe", "Spellbook", "Scholar's Pack"], gp: 5 }, { option: "B", items: [], gp: 55 }]
   }
 ];
 function findClass(name) {
@@ -35701,28 +35725,56 @@ var BACKGROUNDS = [
     abilityScores: ["int", "wis", "cha"],
     feat: "Magic Initiate (Cleric)",
     skills: ["insight", "religion"],
-    tool: "Calligrapher's Supplies"
+    tool: "Calligrapher's Supplies",
+    equipment: [
+      {
+        option: "A",
+        items: ["Calligrapher's Supplies", "Book (prayers)", "Holy Symbol", "Parchment (10 sheets)", "Robe"],
+        gp: 8
+      },
+      { option: "B", items: [], gp: 50 }
+    ]
   },
   {
     name: "Criminal",
     abilityScores: ["dex", "con", "int"],
     feat: "Alert",
     skills: ["sleight-of-hand", "stealth"],
-    tool: "Thieves' Tools"
+    tool: "Thieves' Tools",
+    equipment: [
+      { option: "A", items: ["2 Daggers", "Thieves' Tools", "Crowbar", "2 Pouches", "Traveler's Clothes"], gp: 16 },
+      { option: "B", items: [], gp: 50 }
+    ]
   },
   {
     name: "Sage",
     abilityScores: ["con", "int", "wis"],
     feat: "Magic Initiate (Wizard)",
     skills: ["arcana", "history"],
-    tool: "Calligrapher's Supplies"
+    tool: "Calligrapher's Supplies",
+    equipment: [
+      {
+        option: "A",
+        items: ["Quarterstaff", "Calligrapher's Supplies", "Book (history)", "Parchment (8 sheets)", "Robe"],
+        gp: 8
+      },
+      { option: "B", items: [], gp: 50 }
+    ]
   },
   {
     name: "Soldier",
     abilityScores: ["str", "dex", "con"],
     feat: "Savage Attacker",
     skills: ["athletics", "intimidation"],
-    tool: "One kind of Gaming Set"
+    tool: "One kind of Gaming Set",
+    equipment: [
+      {
+        option: "A",
+        items: ["Spear", "Shortbow", "20 Arrows", "Gaming Set (same as above)", "Healer's Kit", "Quiver", "Traveler's Clothes"],
+        gp: 14
+      },
+      { option: "B", items: [], gp: 50 }
+    ]
   }
 ];
 var SPECIES = [
@@ -35735,6 +35787,17 @@ var SPECIES = [
   { name: "Human", sizes: ["Medium", "Small"], speed: 30, darkvision: 0, hitPointsPerLevel: 0 },
   { name: "Orc", sizes: ["Medium"], speed: 30, darkvision: 120, hitPointsPerLevel: 0 },
   { name: "Tiefling", sizes: ["Medium", "Small"], speed: 30, darkvision: 60, hitPointsPerLevel: 0 }
+];
+var STANDARD_LANGUAGES = [
+  { language: "Common Sign Language", roll: [1, 1] },
+  { language: "Draconic", roll: [2, 2] },
+  { language: "Dwarvish", roll: [3, 4] },
+  { language: "Elvish", roll: [5, 6] },
+  { language: "Giant", roll: [7, 7] },
+  { language: "Gnomish", roll: [8, 8] },
+  { language: "Goblin", roll: [9, 9] },
+  { language: "Halfling", roll: [10, 11] },
+  { language: "Orc", roll: [12, 12] }
 ];
 function byName(entries, name) {
   const key = name.trim().toLowerCase();
@@ -35827,6 +35890,213 @@ function conditionName(condition) {
   return condition.charAt(0).toUpperCase() + condition.slice(1);
 }
 
+// src/dice/roll.ts
+import { randomInt } from "node:crypto";
+
+// src/dice/notation.ts
+var LIMITS = {
+  maxExpressionLength: 200,
+  maxTerms: 20,
+  maxDicePerTerm: 100,
+  maxSides: 1e3,
+  maxConstant: 1e4
+};
+var DiceNotationError = class extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "DiceNotationError";
+  }
+};
+var DICE_TERM = /^(\d*)d(\d+|%)(?:(kh|kl|dh|dl|k)(\d*))?$/;
+var CONSTANT_TERM = /^\d+$/;
+var SIGNED_PART = /[+-]?[^+-]+/g;
+function toInt(text, what) {
+  const value = Number(text);
+  if (!Number.isSafeInteger(value)) {
+    throw new DiceNotationError(`${what} is too large.`);
+  }
+  return value;
+}
+function parseDiceExpression(input2) {
+  const compact = input2.replace(/\s+/g, "").toLowerCase();
+  if (compact.length === 0) {
+    throw new DiceNotationError("The dice expression is empty.");
+  }
+  if (compact.length > LIMITS.maxExpressionLength) {
+    throw new DiceNotationError(
+      `The dice expression is longer than ${LIMITS.maxExpressionLength} characters.`
+    );
+  }
+  const parts = compact.match(SIGNED_PART);
+  if (parts === null || parts.join("") !== compact) {
+    throw new DiceNotationError(`"${input2}" is not a valid dice expression.`);
+  }
+  if (parts.length > LIMITS.maxTerms) {
+    throw new DiceNotationError(`Use at most ${LIMITS.maxTerms} terms in one roll.`);
+  }
+  return parts.map((part) => parseTerm(part, input2));
+}
+function parseTerm(part, input2) {
+  const sign2 = part.startsWith("-") ? -1 : 1;
+  const body = part.replace(/^[+-]/, "");
+  if (CONSTANT_TERM.test(body)) {
+    const value = toInt(body, "A modifier");
+    if (value > LIMITS.maxConstant) {
+      throw new DiceNotationError(`Modifiers above ${LIMITS.maxConstant} are not supported.`);
+    }
+    return { kind: "constant", sign: sign2, value };
+  }
+  const match = DICE_TERM.exec(body);
+  if (match === null) {
+    throw new DiceNotationError(
+      `"${body}" in "${input2}" is not valid dice notation. Examples: 1d20+5, 2d6, 4d6kh3, d%.`
+    );
+  }
+  const [, countText = "", sidesText = "", keepText, keepCountText = ""] = match;
+  const count2 = countText === "" ? 1 : toInt(countText, "The number of dice");
+  const sides = sidesText === "%" ? 100 : toInt(sidesText, "The number of sides");
+  if (count2 < 1 || count2 > LIMITS.maxDicePerTerm) {
+    throw new DiceNotationError(
+      `Roll between 1 and ${LIMITS.maxDicePerTerm} dice per term (got ${count2}).`
+    );
+  }
+  if (sides < 2 || sides > LIMITS.maxSides) {
+    throw new DiceNotationError(`Dice need between 2 and ${LIMITS.maxSides} sides (got ${sides}).`);
+  }
+  const term = { kind: "dice", sign: sign2, count: count2, sides };
+  if (keepText !== void 0) {
+    const mode = keepText === "k" ? "kh" : keepText;
+    const keepCount = keepCountText === "" ? 1 : toInt(keepCountText, "The keep or drop count");
+    const valid = mode === "kh" || mode === "kl" ? keepCount >= 1 && keepCount <= count2 : keepCount >= 1 && keepCount < count2;
+    if (!valid) {
+      throw new DiceNotationError(
+        `"${body}" must keep at least one die and cannot keep or drop more dice than it rolls.`
+      );
+    }
+    term.keep = { mode, count: keepCount };
+  }
+  return term;
+}
+function formatDice(term) {
+  const keep = term.keep === void 0 ? "" : `${term.keep.mode}${term.keep.count}`;
+  return `${term.count}d${term.sides}${keep}`;
+}
+function formatExpression(terms) {
+  return terms.map((term, index) => {
+    const body = term.kind === "dice" ? formatDice(term) : String(term.value);
+    if (term.sign === -1) return `-${body}`;
+    return index === 0 ? body : `+${body}`;
+  }).join("");
+}
+
+// src/dice/roll.ts
+var cryptoRoller = (sides) => randomInt(1, sides + 1);
+function roll(expression, options = {}) {
+  const mode = options.mode ?? "normal";
+  const terms = applyRollMode(parseDiceExpression(expression), mode);
+  return rollTerms(terms, mode, options.roller ?? cryptoRoller);
+}
+function applyRollMode(terms, mode) {
+  if (mode === "normal") return [...terms];
+  const plainD20 = terms.flatMap(
+    (term, index) => term.kind === "dice" && term.sides === 20 && term.count === 1 && term.keep === void 0 && term.sign === 1 ? [index] : []
+  );
+  if (plainD20.length !== 1) {
+    throw new DiceNotationError(
+      `Advantage and disadvantage need exactly one 1d20 in the expression (found ${plainD20.length}).`
+    );
+  }
+  const target = plainD20[0];
+  return terms.map(
+    (term, index) => index === target && term.kind === "dice" ? { ...term, count: 2, keep: { mode: mode === "advantage" ? "kh" : "kl", count: 1 } } : term
+  );
+}
+function rollTerms(terms, mode, roller = cryptoRoller) {
+  const results = [];
+  const displays = [];
+  for (const term of terms) {
+    if (term.kind === "constant") {
+      results.push({
+        kind: "constant",
+        notation: String(term.value),
+        sign: term.sign,
+        value: term.value,
+        subtotal: term.sign * term.value
+      });
+      displays.push(String(term.value));
+      continue;
+    }
+    const rolls = Array.from({ length: term.count }, () => rollDie(roller, term.sides));
+    const keep = keptIndices(rolls, term);
+    const kept = rolls.filter((_, index) => keep.has(index));
+    const dropped = rolls.filter((_, index) => !keep.has(index));
+    const notation = formatDice(term);
+    results.push({
+      kind: "dice",
+      notation,
+      sign: term.sign,
+      sides: term.sides,
+      rolls,
+      kept,
+      dropped,
+      subtotal: term.sign * kept.reduce((sum, value) => sum + value, 0)
+    });
+    const faces = rolls.map((value, index) => keep.has(index) ? String(value) : `(${value})`);
+    displays.push(`${notation} [${faces.join(", ")}]`);
+  }
+  const total = results.reduce((sum, result) => sum + result.subtotal, 0);
+  const pieces = results.map((result, index) => {
+    const display = displays[index] ?? "";
+    if (index === 0) return result.sign === -1 ? `-${display}` : display;
+    return `${result.sign === -1 ? "-" : "+"} ${display}`;
+  });
+  const rollResult = {
+    expression: formatExpression(terms),
+    mode,
+    total,
+    breakdown: `${pieces.join(" ")} = ${total}`,
+    terms: results
+  };
+  const d20 = decidingD20(results);
+  if (d20 !== void 0) rollResult.d20 = d20;
+  return rollResult;
+}
+function rollDie(roller, sides) {
+  const value = roller(sides);
+  if (!Number.isInteger(value) || value < 1 || value > sides) {
+    throw new Error(`The die roller returned ${value} for a d${sides}.`);
+  }
+  return value;
+}
+function keptIndices(rolls, term) {
+  const indices = rolls.map((_, index) => index);
+  if (term.keep === void 0) return new Set(indices);
+  const face = (index) => rolls[index] ?? 0;
+  const highFirst = [...indices].sort((a, b) => face(b) - face(a) || a - b);
+  const lowFirst = [...indices].sort((a, b) => face(a) - face(b) || a - b);
+  const { mode, count: count2 } = term.keep;
+  switch (mode) {
+    case "kh":
+      return new Set(highFirst.slice(0, count2));
+    case "kl":
+      return new Set(lowFirst.slice(0, count2));
+    case "dh":
+      return new Set(lowFirst.slice(0, rolls.length - count2));
+    case "dl":
+      return new Set(highFirst.slice(0, rolls.length - count2));
+  }
+}
+function decidingD20(results) {
+  const d20Terms = results.filter(
+    (result) => result.kind === "dice" && result.sides === 20
+  );
+  if (d20Terms.length !== 1) return void 0;
+  const kept = d20Terms[0]?.kept ?? [];
+  if (kept.length !== 1) return void 0;
+  const natural = kept[0] ?? 0;
+  return { natural, isNatural20: natural === 20, isNatural1: natural === 1 };
+}
+
 // src/rules/errors.ts
 var RuleError = class extends Error {
   constructor(message) {
@@ -35859,6 +36129,95 @@ var SKILL_ABILITIES = {
 var SKILLS = Object.keys(SKILL_ABILITIES);
 function skillName(skill) {
   return skill.split("-").map((word) => word === "of" ? word : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+}
+
+// src/rules/creation.ts
+var STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
+var POINT_BUY_COSTS = {
+  8: 0,
+  9: 1,
+  10: 2,
+  11: 3,
+  12: 4,
+  13: 5,
+  14: 7,
+  15: 9
+};
+var POINT_BUY_BUDGET = 27;
+var BACKGROUND_INCREASE_CAP = 20;
+function pointBuy(scores) {
+  const costs = {};
+  for (const ability of ABILITIES) {
+    const cost = POINT_BUY_COSTS[scores[ability]];
+    if (cost === void 0) {
+      throw new RuleError(
+        `Point Cost allows scores from 8 to 15 before background increases; ${ABILITY_NAMES[ability]} is ${scores[ability]}.`
+      );
+    }
+    costs[ability] = cost;
+  }
+  const spent = Object.values(costs).reduce((sum, cost) => sum + cost, 0);
+  if (spent > POINT_BUY_BUDGET) {
+    throw new RuleError(`These scores cost ${spent} points; Point Cost gives ${POINT_BUY_BUDGET}.`);
+  }
+  return { costs, spent, remaining: POINT_BUY_BUDGET - spent };
+}
+function rollAbilityScores(roller) {
+  const rolls = Array.from({ length: 6 }, () => roll("4d6kh3", { roller }));
+  return { scores: rolls.map((result) => result.total), rolls };
+}
+function applyBackgroundIncreases(scores, background, increases) {
+  const entries = Object.entries(increases).filter(([, value]) => value !== void 0 && value !== 0);
+  const allowed = background.abilityScores.map((ability) => ABILITY_NAMES[ability]).join(", ");
+  for (const [ability] of entries) {
+    if (!background.abilityScores.includes(ability)) {
+      throw new RuleError(`${background.name} increases only ${allowed}, not ${ABILITY_NAMES[ability]}.`);
+    }
+  }
+  const values = entries.map(([, value]) => value).sort((a, b) => b - a);
+  const twoAndOne = values.length === 2 && values[0] === 2 && values[1] === 1;
+  const threeOnes = values.length === 3 && values.every((value) => value === 1);
+  if (!twoAndOne && !threeOnes) {
+    throw new RuleError(
+      `Background increases must be +2 and +1 to two different abilities, or +1 to all three of ${allowed}.`
+    );
+  }
+  const result = { ...scores };
+  for (const [ability, value] of entries) {
+    const raised = result[ability] + value;
+    if (raised > BACKGROUND_INCREASE_CAP) {
+      throw new RuleError(
+        `Background increases can't raise a score above ${BACKGROUND_INCREASE_CAP}; ${ABILITY_NAMES[ability]} would be ${raised}.`
+      );
+    }
+    result[ability] = raised;
+  }
+  return result;
+}
+function validateClassSkills(data, skills) {
+  const chosen = [...new Set(skills)];
+  const { count: count2, from } = data.skillChoices;
+  if (chosen.length !== count2) {
+    throw new RuleError(`${data.name} chooses ${count2} skill proficiencies (got ${chosen.length}).`);
+  }
+  if (from !== "any") {
+    const outside = chosen.filter((skill) => !from.includes(skill));
+    if (outside.length > 0) {
+      throw new RuleError(
+        `${data.name} can't choose ${outside.map(skillName).join(", ")}; the options are ${from.map(skillName).join(", ")}.`
+      );
+    }
+  }
+  return chosen;
+}
+function equipmentOption(options, choice, source) {
+  const found = options.find((option) => option.option === choice.toUpperCase());
+  if (found === void 0) {
+    throw new RuleError(
+      `${source} has Starting Equipment options ${options.map((option) => option.option).join(", ")}, not ${choice}.`
+    );
+  }
+  return found;
 }
 
 // src/rules/spellcasting.ts
@@ -35961,6 +36320,11 @@ var characterSchema = external_exports.object({
   feats: external_exports.array(external_exports.string().max(100)).default([]),
   speed: external_exports.number().int().min(0).max(200).default(30),
   darkvision: external_exports.number().int().min(0).max(300).default(0),
+  size: external_exports.enum(["Medium", "Small"]).optional(),
+  alignment: external_exports.string().max(40).optional(),
+  languages: external_exports.array(external_exports.string().max(50)).default([]),
+  equipment: external_exports.array(external_exports.string().max(120)).default([]),
+  coins: external_exports.object({ cp: count, sp: count, ep: count, gp: count, pp: count }).default({ cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }),
   xp: count,
   hp: external_exports.object({ max: external_exports.number().int().min(1), current: count, temp: count }),
   hitDiceSpent: external_exports.object({ d6: count, d8: count, d10: count, d12: count }),
@@ -36079,7 +36443,40 @@ function newCharacter(input2, id, now2) {
   const species = input2.species === void 0 ? void 0 : findSpecies(input2.species);
   const background = input2.background === void 0 ? void 0 : findBackground(input2.background);
   const startingClass = classes[0] === void 0 ? void 0 : findClass(classes[0].name);
-  const hpMax = input2.hpMax ?? computeHitPointMaximum(classes, input2.abilities.con, species?.hitPointsPerLevel ?? 0);
+  let abilities = input2.abilities;
+  if (input2.backgroundIncreases !== void 0) {
+    if (background === void 0) {
+      throw new RuleError("backgroundIncreases needs one of the SRD backgrounds: Acolyte, Criminal, Sage or Soldier.");
+    }
+    abilities = applyBackgroundIncreases(abilities, background, input2.backgroundIncreases);
+  }
+  let classSkills = [];
+  if (input2.classSkills !== void 0) {
+    if (startingClass === void 0) {
+      throw new RuleError("classSkills needs an SRD starting class; pass the skills in skills instead.");
+    }
+    classSkills = validateClassSkills(startingClass, input2.classSkills);
+  }
+  if (input2.size !== void 0 && species !== void 0 && !species.sizes.includes(input2.size)) {
+    throw new RuleError(`A ${species.name} is ${species.sizes.join(" or ")}, not ${input2.size}.`);
+  }
+  const size = input2.size ?? (species?.sizes.length === 1 ? species.sizes[0] : void 0);
+  const equipment = [...input2.equipment ?? []];
+  let gp = input2.gp ?? 0;
+  const choice = input2.startingEquipment;
+  if (choice?.class !== void 0) {
+    if (startingClass === void 0) throw new RuleError("Starting Equipment choices need an SRD starting class.");
+    const option = equipmentOption(startingClass.startingEquipment, choice.class, startingClass.name);
+    equipment.unshift(...option.items);
+    gp += option.gp;
+  }
+  if (choice?.background !== void 0) {
+    if (background === void 0) throw new RuleError("A background Starting Equipment choice needs an SRD background.");
+    const option = equipmentOption(background.equipment, choice.background, background.name);
+    equipment.push(...option.items);
+    gp += option.gp;
+  }
+  const hpMax = input2.hpMax ?? computeHitPointMaximum(classes, abilities.con, species?.hitPointsPerLevel ?? 0);
   return characterSchema.parse({
     schemaVersion: 1,
     id,
@@ -36088,12 +36485,17 @@ function newCharacter(input2, id, now2) {
     species: species?.name ?? input2.species,
     background: background?.name ?? input2.background,
     classes,
-    abilities: input2.abilities,
+    abilities,
     savingThrows: input2.savingThrows ?? [...startingClass?.savingThrows ?? []],
-    skills: unique([...input2.skills ?? [], ...background?.skills ?? []]),
+    skills: unique([...classSkills, ...input2.skills ?? [], ...background?.skills ?? []]),
     feats: unique([...input2.feats ?? [], ...background ? [background.feat] : []]),
     speed: input2.speed ?? species?.speed ?? 30,
     darkvision: input2.darkvision ?? species?.darkvision ?? 0,
+    size,
+    alignment: input2.alignment,
+    languages: unique(["Common", ...input2.languages ?? []]),
+    equipment,
+    coins: { cp: 0, sp: 0, ep: 0, gp, pp: 0 },
     xp: input2.xp ?? 0,
     hp: { max: hpMax, current: hpMax, temp: 0 },
     hitDiceSpent: { d6: 0, d8: 0, d10: 0, d12: 0 },
@@ -36378,211 +36780,6 @@ var CampaignStore = class {
 `, "utf8");
   }
 };
-
-// src/dice/notation.ts
-var LIMITS = {
-  maxExpressionLength: 200,
-  maxTerms: 20,
-  maxDicePerTerm: 100,
-  maxSides: 1e3,
-  maxConstant: 1e4
-};
-var DiceNotationError = class extends Error {
-  constructor(message) {
-    super(message);
-    this.name = "DiceNotationError";
-  }
-};
-var DICE_TERM = /^(\d*)d(\d+|%)(?:(kh|kl|dh|dl|k)(\d*))?$/;
-var CONSTANT_TERM = /^\d+$/;
-var SIGNED_PART = /[+-]?[^+-]+/g;
-function toInt(text, what) {
-  const value = Number(text);
-  if (!Number.isSafeInteger(value)) {
-    throw new DiceNotationError(`${what} is too large.`);
-  }
-  return value;
-}
-function parseDiceExpression(input2) {
-  const compact = input2.replace(/\s+/g, "").toLowerCase();
-  if (compact.length === 0) {
-    throw new DiceNotationError("The dice expression is empty.");
-  }
-  if (compact.length > LIMITS.maxExpressionLength) {
-    throw new DiceNotationError(
-      `The dice expression is longer than ${LIMITS.maxExpressionLength} characters.`
-    );
-  }
-  const parts = compact.match(SIGNED_PART);
-  if (parts === null || parts.join("") !== compact) {
-    throw new DiceNotationError(`"${input2}" is not a valid dice expression.`);
-  }
-  if (parts.length > LIMITS.maxTerms) {
-    throw new DiceNotationError(`Use at most ${LIMITS.maxTerms} terms in one roll.`);
-  }
-  return parts.map((part) => parseTerm(part, input2));
-}
-function parseTerm(part, input2) {
-  const sign2 = part.startsWith("-") ? -1 : 1;
-  const body = part.replace(/^[+-]/, "");
-  if (CONSTANT_TERM.test(body)) {
-    const value = toInt(body, "A modifier");
-    if (value > LIMITS.maxConstant) {
-      throw new DiceNotationError(`Modifiers above ${LIMITS.maxConstant} are not supported.`);
-    }
-    return { kind: "constant", sign: sign2, value };
-  }
-  const match = DICE_TERM.exec(body);
-  if (match === null) {
-    throw new DiceNotationError(
-      `"${body}" in "${input2}" is not valid dice notation. Examples: 1d20+5, 2d6, 4d6kh3, d%.`
-    );
-  }
-  const [, countText = "", sidesText = "", keepText, keepCountText = ""] = match;
-  const count2 = countText === "" ? 1 : toInt(countText, "The number of dice");
-  const sides = sidesText === "%" ? 100 : toInt(sidesText, "The number of sides");
-  if (count2 < 1 || count2 > LIMITS.maxDicePerTerm) {
-    throw new DiceNotationError(
-      `Roll between 1 and ${LIMITS.maxDicePerTerm} dice per term (got ${count2}).`
-    );
-  }
-  if (sides < 2 || sides > LIMITS.maxSides) {
-    throw new DiceNotationError(`Dice need between 2 and ${LIMITS.maxSides} sides (got ${sides}).`);
-  }
-  const term = { kind: "dice", sign: sign2, count: count2, sides };
-  if (keepText !== void 0) {
-    const mode = keepText === "k" ? "kh" : keepText;
-    const keepCount = keepCountText === "" ? 1 : toInt(keepCountText, "The keep or drop count");
-    const valid = mode === "kh" || mode === "kl" ? keepCount >= 1 && keepCount <= count2 : keepCount >= 1 && keepCount < count2;
-    if (!valid) {
-      throw new DiceNotationError(
-        `"${body}" must keep at least one die and cannot keep or drop more dice than it rolls.`
-      );
-    }
-    term.keep = { mode, count: keepCount };
-  }
-  return term;
-}
-function formatDice(term) {
-  const keep = term.keep === void 0 ? "" : `${term.keep.mode}${term.keep.count}`;
-  return `${term.count}d${term.sides}${keep}`;
-}
-function formatExpression(terms) {
-  return terms.map((term, index) => {
-    const body = term.kind === "dice" ? formatDice(term) : String(term.value);
-    if (term.sign === -1) return `-${body}`;
-    return index === 0 ? body : `+${body}`;
-  }).join("");
-}
-
-// src/dice/roll.ts
-import { randomInt } from "node:crypto";
-var cryptoRoller = (sides) => randomInt(1, sides + 1);
-function roll(expression, options = {}) {
-  const mode = options.mode ?? "normal";
-  const terms = applyRollMode(parseDiceExpression(expression), mode);
-  return rollTerms(terms, mode, options.roller ?? cryptoRoller);
-}
-function applyRollMode(terms, mode) {
-  if (mode === "normal") return [...terms];
-  const plainD20 = terms.flatMap(
-    (term, index) => term.kind === "dice" && term.sides === 20 && term.count === 1 && term.keep === void 0 && term.sign === 1 ? [index] : []
-  );
-  if (plainD20.length !== 1) {
-    throw new DiceNotationError(
-      `Advantage and disadvantage need exactly one 1d20 in the expression (found ${plainD20.length}).`
-    );
-  }
-  const target = plainD20[0];
-  return terms.map(
-    (term, index) => index === target && term.kind === "dice" ? { ...term, count: 2, keep: { mode: mode === "advantage" ? "kh" : "kl", count: 1 } } : term
-  );
-}
-function rollTerms(terms, mode, roller = cryptoRoller) {
-  const results = [];
-  const displays = [];
-  for (const term of terms) {
-    if (term.kind === "constant") {
-      results.push({
-        kind: "constant",
-        notation: String(term.value),
-        sign: term.sign,
-        value: term.value,
-        subtotal: term.sign * term.value
-      });
-      displays.push(String(term.value));
-      continue;
-    }
-    const rolls = Array.from({ length: term.count }, () => rollDie(roller, term.sides));
-    const keep = keptIndices(rolls, term);
-    const kept = rolls.filter((_, index) => keep.has(index));
-    const dropped = rolls.filter((_, index) => !keep.has(index));
-    const notation = formatDice(term);
-    results.push({
-      kind: "dice",
-      notation,
-      sign: term.sign,
-      sides: term.sides,
-      rolls,
-      kept,
-      dropped,
-      subtotal: term.sign * kept.reduce((sum, value) => sum + value, 0)
-    });
-    const faces = rolls.map((value, index) => keep.has(index) ? String(value) : `(${value})`);
-    displays.push(`${notation} [${faces.join(", ")}]`);
-  }
-  const total = results.reduce((sum, result) => sum + result.subtotal, 0);
-  const pieces = results.map((result, index) => {
-    const display = displays[index] ?? "";
-    if (index === 0) return result.sign === -1 ? `-${display}` : display;
-    return `${result.sign === -1 ? "-" : "+"} ${display}`;
-  });
-  const rollResult = {
-    expression: formatExpression(terms),
-    mode,
-    total,
-    breakdown: `${pieces.join(" ")} = ${total}`,
-    terms: results
-  };
-  const d20 = decidingD20(results);
-  if (d20 !== void 0) rollResult.d20 = d20;
-  return rollResult;
-}
-function rollDie(roller, sides) {
-  const value = roller(sides);
-  if (!Number.isInteger(value) || value < 1 || value > sides) {
-    throw new Error(`The die roller returned ${value} for a d${sides}.`);
-  }
-  return value;
-}
-function keptIndices(rolls, term) {
-  const indices = rolls.map((_, index) => index);
-  if (term.keep === void 0) return new Set(indices);
-  const face = (index) => rolls[index] ?? 0;
-  const highFirst = [...indices].sort((a, b) => face(b) - face(a) || a - b);
-  const lowFirst = [...indices].sort((a, b) => face(a) - face(b) || a - b);
-  const { mode, count: count2 } = term.keep;
-  switch (mode) {
-    case "kh":
-      return new Set(highFirst.slice(0, count2));
-    case "kl":
-      return new Set(lowFirst.slice(0, count2));
-    case "dh":
-      return new Set(lowFirst.slice(0, rolls.length - count2));
-    case "dl":
-      return new Set(highFirst.slice(0, rolls.length - count2));
-  }
-}
-function decidingD20(results) {
-  const d20Terms = results.filter(
-    (result) => result.kind === "dice" && result.sides === 20
-  );
-  if (d20Terms.length !== 1) return void 0;
-  const kept = d20Terms[0]?.kept ?? [];
-  if (kept.length !== 1) return void 0;
-  const natural = kept[0] ?? 0;
-  return { natural, isNatural20: natural === 20, isNatural1: natural === 1 };
-}
 
 // src/tools/results.ts
 function textBlock(text) {
@@ -37332,7 +37529,7 @@ function registerCharacterTools(server, store, roller) {
     "character_create",
     {
       title: "Create a character",
-      description: "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). For the 12 SRD classes the engine fills in the Hit Point Die, saving throw proficiencies, spell slots and, when hpMax is left out, the Hit Point maximum (level 1 Hit Points of the first class, then the fixed value per level). The SRD backgrounds (Acolyte, Criminal, Sage, Soldier) add their skills and origin feat; the SRD species set Speed, Darkvision and Dwarven Toughness. Pass the final ability scores, after background increases. Use English class, species and background names.",
+      description: "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). For the 12 SRD classes the engine fills in the Hit Point Die, saving throw proficiencies, spell slots and, when hpMax is left out, the Hit Point maximum. The SRD backgrounds (Acolyte, Criminal, Sage, Soldier) add their skills and origin feat; the SRD species set size, Speed, Darkvision and Dwarven Toughness. The engine checks and applies backgroundIncreases (then abilities are the scores before the increases), checks classSkills against the starting class's list, adds Common to the languages, and fills in equipment and gold from lettered startingEquipment choices. Call creation_options for the choices. Use English class, species and background names.",
       inputSchema: external_exports.object({
         campaign: campaignId,
         name: external_exports.string().min(1).max(100),
@@ -37344,11 +37541,28 @@ function registerCharacterTools(server, store, roller) {
             subclass: external_exports.string().max(80).optional()
           })
         ).min(1).max(12).describe("Class levels, starting class first, for example [{ name: 'Fighter', level: 3 }]"),
-        abilities: abilityScoresSchema.describe("Final ability scores, 1 to 30"),
+        abilities: abilityScoresSchema.describe(
+          "Ability scores, 1 to 30; the scores before increases when backgroundIncreases is given"
+        ),
+        backgroundIncreases: external_exports.object({
+          str: external_exports.number().int().min(1).max(2).optional(),
+          dex: external_exports.number().int().min(1).max(2).optional(),
+          con: external_exports.number().int().min(1).max(2).optional(),
+          int: external_exports.number().int().min(1).max(2).optional(),
+          wis: external_exports.number().int().min(1).max(2).optional(),
+          cha: external_exports.number().int().min(1).max(2).optional()
+        }).optional().describe("For example { wis: 2, int: 1 } or { int: 1, wis: 1, cha: 1 }"),
         hpMax: external_exports.number().int().min(1).max(999).optional().describe("Leave out to compute it for SRD classes"),
         species: external_exports.string().max(100).optional(),
+        size: external_exports.enum(["Medium", "Small"]).optional().describe("Needed for species that can be either"),
         background: external_exports.string().max(100).optional(),
-        skills: external_exports.array(skillSchema).optional().describe("Skill proficiencies chosen from the class or species"),
+        classSkills: external_exports.array(skillSchema).optional().describe("The starting class's Skill Proficiencies choice"),
+        skills: external_exports.array(skillSchema).optional().describe("Other skill proficiencies, for example from a species trait"),
+        languages: external_exports.array(external_exports.string().max(50)).optional().describe("Languages besides Common"),
+        startingEquipment: external_exports.object({ class: external_exports.enum(["A", "B", "C"]).optional(), background: external_exports.enum(["A", "B"]).optional() }).optional(),
+        equipment: external_exports.array(external_exports.string().max(120)).optional().describe("Other equipment"),
+        gp: external_exports.number().int().min(0).max(1e5).optional().describe("Gold pieces besides Starting Equipment"),
+        alignment: external_exports.string().max(40).optional(),
         savingThrows: external_exports.array(abilitySchema).optional().describe("Only for a starting class outside the SRD"),
         feats: external_exports.array(external_exports.string().max(100)).optional(),
         speed: external_exports.number().int().min(0).max(200).optional().describe("Only for species outside the SRD"),
@@ -37369,10 +37583,18 @@ function registerCharacterTools(server, store, roller) {
               name: input2.name,
               classes: input2.classes,
               abilities: input2.abilities,
+              backgroundIncreases: input2.backgroundIncreases,
               hpMax: input2.hpMax,
               species: input2.species,
+              size: input2.size,
               background: input2.background,
+              classSkills: input2.classSkills,
               skills: input2.skills,
+              languages: input2.languages,
+              startingEquipment: input2.startingEquipment,
+              equipment: input2.equipment,
+              gp: input2.gp,
+              alignment: input2.alignment,
               savingThrows: input2.savingThrows,
               feats: input2.feats,
               speed: input2.speed,
@@ -37759,7 +37981,7 @@ function registerCharacterTools(server, store, roller) {
       }
     }
   );
-  const int2 = external_exports.number().int();
+  const int3 = external_exports.number().int();
   server.registerTool(
     "character_check",
     {
@@ -37783,10 +38005,10 @@ function registerCharacterTools(server, store, roller) {
         ability: abilitySchema,
         skill: skillSchema.nullable(),
         proficient: external_exports.boolean(),
-        modifiers: external_exports.object({ ability: int2, proficiency: int2, exhaustion: int2, bonus: int2 }),
+        modifiers: external_exports.object({ ability: int3, proficiency: int3, exhaustion: int3, bonus: int3 }),
         automaticFailure: external_exports.boolean(),
-        total: int2.nullable(),
-        dc: int2.nullable(),
+        total: int3.nullable(),
+        dc: int3.nullable(),
         success: external_exports.boolean().nullable(),
         roll: rollOutput.nullable(),
         notes: external_exports.array(external_exports.string()),
@@ -37828,6 +38050,157 @@ function registerCharacterTools(server, store, roller) {
   );
 }
 
+// src/tools/creation.ts
+var int2 = external_exports.number().int();
+var abilityNumbers2 = external_exports.object({ str: int2, dex: int2, con: int2, int: int2, wis: int2, cha: int2 });
+var equipmentOutput = external_exports.object({ option: external_exports.enum(["A", "B", "C"]), items: external_exports.array(external_exports.string()), gp: int2 });
+var classOutput = external_exports.object({
+  name: external_exports.string(),
+  hitDie: int2,
+  primaryAbilities: external_exports.array(abilitySchema),
+  primaryAbilityRule: external_exports.enum(["all", "any"]),
+  savingThrows: external_exports.array(abilitySchema),
+  level1HitPoints: int2,
+  fixedHitPointsPerLevel: int2,
+  spellcasting: external_exports.object({ kind: external_exports.enum(["full", "half", "pact"]), ability: abilitySchema }).nullable(),
+  skillChoices: external_exports.object({ count: int2, from: external_exports.union([external_exports.array(skillSchema), external_exports.literal("any")]) }),
+  startingEquipment: external_exports.array(equipmentOutput)
+});
+var backgroundOutput = external_exports.object({
+  name: external_exports.string(),
+  abilityScores: external_exports.array(abilitySchema),
+  feat: external_exports.string(),
+  skills: external_exports.array(skillSchema),
+  tool: external_exports.string(),
+  equipment: external_exports.array(equipmentOutput)
+});
+var speciesOutput = external_exports.object({
+  name: external_exports.string(),
+  sizes: external_exports.array(external_exports.enum(["Medium", "Small"])),
+  speed: int2,
+  darkvision: int2,
+  hitPointsPerLevel: int2
+});
+var copyEquipment = (options) => options.map((option) => ({ option: option.option, items: [...option.items], gp: option.gp }));
+function registerCreationTools(server, store, roller) {
+  server.registerTool(
+    "creation_options",
+    {
+      title: "Character creation options",
+      description: "List the SRD 5.2.1 choices for a new character: the 12 classes (Hit Point Die, primary abilities, saving throws, skill choices, Starting Equipment, spellcasting), the 4 backgrounds (ability scores, feat, skills, tool, equipment), the 9 species (size, Speed, Darkvision) and the standard languages, plus the ability score rules. Read it before offering choices to a player instead of answering from memory.",
+      inputSchema: external_exports.object({
+        topic: external_exports.enum(["classes", "backgrounds", "species", "languages", "all"]).optional()
+      }),
+      outputSchema: external_exports.object({
+        classes: external_exports.array(classOutput).optional(),
+        backgrounds: external_exports.array(backgroundOutput).optional(),
+        species: external_exports.array(speciesOutput).optional(),
+        languages: external_exports.array(external_exports.object({ language: external_exports.string(), roll: external_exports.array(int2) })).optional(),
+        rules: external_exports.object({
+          standardArray: external_exports.array(int2),
+          pointBuyCosts: external_exports.record(external_exports.string(), int2),
+          pointBuyBudget: int2,
+          backgroundIncreases: external_exports.string(),
+          languages: external_exports.string()
+        })
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false }
+    },
+    async ({ topic = "all" }) => {
+      const want = (name) => topic === "all" || topic === name;
+      const structuredContent = {
+        ...want("classes") ? {
+          classes: CLASSES.map((entry) => ({
+            name: entry.name,
+            hitDie: entry.hitDie,
+            primaryAbilities: [...entry.primaryAbilities],
+            primaryAbilityRule: entry.primaryAbilityRule,
+            savingThrows: [...entry.savingThrows],
+            level1HitPoints: entry.level1HitPoints,
+            fixedHitPointsPerLevel: entry.fixedHitPointsPerLevel,
+            spellcasting: entry.spellcasting ?? null,
+            skillChoices: {
+              count: entry.skillChoices.count,
+              from: entry.skillChoices.from === "any" ? "any" : [...entry.skillChoices.from]
+            },
+            startingEquipment: copyEquipment(entry.startingEquipment)
+          }))
+        } : {},
+        ...want("backgrounds") ? {
+          backgrounds: BACKGROUNDS.map((entry) => ({
+            name: entry.name,
+            abilityScores: [...entry.abilityScores],
+            feat: entry.feat,
+            skills: [...entry.skills],
+            tool: entry.tool,
+            equipment: copyEquipment(entry.equipment)
+          }))
+        } : {},
+        ...want("species") ? { species: SPECIES.map((entry) => ({ ...entry, sizes: [...entry.sizes] })) } : {},
+        ...want("languages") ? { languages: STANDARD_LANGUAGES.map((entry) => ({ language: entry.language, roll: [...entry.roll] })) } : {},
+        rules: {
+          standardArray: [...STANDARD_ARRAY],
+          pointBuyCosts: Object.fromEntries(Object.entries(POINT_BUY_COSTS).map(([score2, cost]) => [score2, cost])),
+          pointBuyBudget: POINT_BUY_BUDGET,
+          backgroundIncreases: "Increase one of the background's three abilities by 2 and another by 1, or all three by 1; none above 20.",
+          languages: "Common plus two languages rolled (1d12) or chosen from the standard languages."
+        }
+      };
+      return {
+        content: [textBlock(`SRD 5.2.1 character creation options (${topic}).`)],
+        structuredContent
+      };
+    }
+  );
+  server.registerTool(
+    "ability_scores",
+    {
+      title: "Generate ability scores",
+      description: "Generate a new character's six ability scores with an SRD 5.2.1 method: standard-array (15, 14, 13, 12, 10, 8), random (the engine rolls 4d6 and keeps the highest three, six times) or point-buy (checks proposed scores of 8 to 15 against the 27-point budget). The player then assigns the numbers to abilities; background increases come after.",
+      inputSchema: external_exports.object({
+        method: external_exports.enum(["standard-array", "random", "point-buy"]),
+        scores: abilityScoresSchema.optional().describe("point-buy only: the proposed scores"),
+        campaign: external_exports.string().optional().describe("Campaign id, to record random rolls in its log")
+      }),
+      outputSchema: external_exports.object({
+        method: external_exports.string(),
+        scores: external_exports.array(int2),
+        rolls: external_exports.array(rollOutput).optional(),
+        pointBuy: external_exports.object({ costs: abilityNumbers2, spent: int2, remaining: int2 }).optional()
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+    },
+    async ({ method, scores, campaign }) => {
+      try {
+        if (method === "standard-array") {
+          return {
+            content: [textBlock(`Standard Array: ${STANDARD_ARRAY.join(", ")}.`)],
+            structuredContent: { method, scores: [...STANDARD_ARRAY] }
+          };
+        }
+        if (method === "random") {
+          const result = rollAbilityScores(roller);
+          if (campaign !== void 0) {
+            await store.appendLog(campaign, { tool: "ability_scores", method, scores: result.scores });
+          }
+          return {
+            content: [textBlock([`Rolled: ${result.scores.join(", ")}`, ...result.rolls.map((r) => r.breakdown)].join("\n"))],
+            structuredContent: { method, scores: result.scores, rolls: result.rolls }
+          };
+        }
+        if (scores === void 0) throw new RuleError("point-buy needs the proposed scores.");
+        const cost = pointBuy(scores);
+        return {
+          content: [textBlock(`Point Cost: ${cost.spent} of ${POINT_BUY_BUDGET} points spent, ${cost.remaining} left.`)],
+          structuredContent: { method, scores: ABILITIES.map((ability) => scores[ability]), pointBuy: cost }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+}
+
 // src/server.ts
 var SERVER_VERSION = "0.1.0";
 function createServer(options) {
@@ -37837,6 +38210,7 @@ function createServer(options) {
   registerDiceTools(server, roller);
   registerCampaignTools(server, store);
   registerCharacterTools(server, store, roller);
+  registerCreationTools(server, store, roller);
   return server;
 }
 

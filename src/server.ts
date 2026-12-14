@@ -3,6 +3,7 @@ import { CampaignStore } from "./campaign/store.js";
 import { cryptoRoller, type DieRoller } from "./dice/index.js";
 import { registerCampaignTools } from "./tools/campaign.js";
 import { registerCharacterTools } from "./tools/character.js";
+import { registerCreationTools } from "./tools/creation.js";
 import { registerDiceTools } from "./tools/dice.js";
 
 /** Keep in sync with plugins/dnd-tool/.claude-plugin/plugin.json; a test checks it. */
@@ -21,5 +22,6 @@ export function createServer(options: ServerOptions): McpServer {
   registerDiceTools(server, roller);
   registerCampaignTools(server, store);
   registerCharacterTools(server, store, roller);
+  registerCreationTools(server, store, roller);
   return server;
 }

@@ -6,6 +6,7 @@ Working name. An open-source Dungeons & Dragons toolkit (2024 rules, SRD 5.2.1) 
 
 ## What it does today
 
+- `/dnd-tool:create-character`: builds a level 1 character step by step in Turkish or English. The engine offers the SRD options, rolls or checks ability scores (Standard Array, 4d6 drop lowest, 27-point buy), applies background increases, checks class skill choices and fills in Starting Equipment.
 - `/dnd-tool:roll 1d20+5`: rolls dice with the bundled engine and shows every die. Supports `NdM`, modifiers, keep or drop (`4d6kh3`, `2d20kl1`, `4d6dl1`), `d%`, and advantage or disadvantage (`/dnd-tool:roll 1d20+3 adv Stealth`).
 - Campaigns and character sheets: Claude saves them and applies the 2024 rules for damage, healing, temporary Hit Points, Death Saving Throws, conditions, Exhaustion and Short and Long Rests through the engine's tools. Saves live in the plugin's data folder and survive plugin updates.
 - SRD classes, backgrounds and species: the engine knows the 12 classes, 4 backgrounds and 9 species of SRD 5.2.1, so it fills in Hit Points, saving throws, skills, Speed and spell slots, levels characters up (including multiclassing) and tracks spell slots and Pact Magic.

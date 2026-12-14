@@ -66,8 +66,10 @@ describe("engine MCP server (built bundle)", () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual(
       [
+        "ability_scores",
         "campaign_create",
         "campaign_list",
+        "creation_options",
         "character_check",
         "character_conditions",
         "character_create",
@@ -223,6 +225,46 @@ describe("campaigns and characters", () => {
       arguments: { campaign: "akademi", character: "mira", class: "Wizard", hitPoints: "fixed" },
     });
     expect((up.structuredContent as { hitPointsGained: number }).hitPointsGained).toBe(5);
+  });
+
+  it("offers creation options, rolls ability scores and creates a character from choices", async () => {
+    const options = await client.callTool({ name: "creation_options", arguments: { topic: "classes" } });
+    const classes = (options.structuredContent as { classes: Array<{ name: string }> }).classes;
+    expect(classes).toHaveLength(12);
+
+    const rolled = await client.callTool({ name: "ability_scores", arguments: { method: "random" } });
+    const scores = (rolled.structuredContent as { scores: number[] }).scores;
+    expect(scores).toHaveLength(6);
+    for (const score of scores) {
+      expect(score).toBeGreaterThanOrEqual(3);
+      expect(score).toBeLessThanOrEqual(18);
+    }
+
+    await client.callTool({ name: "campaign_create", arguments: { name: "Origins" } });
+    const created = await client.callTool({
+      name: "character_create",
+      arguments: {
+        campaign: "origins",
+        name: "Vex",
+        classes: [{ name: "Rogue", level: 1 }],
+        abilities: { str: 8, dex: 15, con: 13, int: 12, wis: 10, cha: 14 },
+        background: "Criminal",
+        backgroundIncreases: { dex: 2, con: 1 },
+        species: "Halfling",
+        classSkills: ["acrobatics", "deception", "perception", "persuasion"],
+        languages: ["Halfling", "Elvish"],
+        startingEquipment: { class: "A", background: "B" },
+      },
+    });
+    expect(created.isError).toBeFalsy();
+    const vex = (created.structuredContent as { character: Record<string, unknown> }).character;
+    expect(vex).toMatchObject({
+      abilities: { dex: 17, con: 14 },
+      size: "Small",
+      languages: ["Common", "Halfling", "Elvish"],
+      coins: { gp: 58 },
+      hp: { max: 10 },
+    });
   });
 
   it("reports an unknown campaign as a tool error", async () => {

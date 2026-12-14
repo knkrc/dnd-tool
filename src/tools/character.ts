@@ -87,7 +87,7 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
     {
       title: "Create a character",
       description:
-        "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). For the 12 SRD classes the engine fills in the Hit Point Die, saving throw proficiencies, spell slots and, when hpMax is left out, the Hit Point maximum (level 1 Hit Points of the first class, then the fixed value per level). The SRD backgrounds (Acolyte, Criminal, Sage, Soldier) add their skills and origin feat; the SRD species set Speed, Darkvision and Dwarven Toughness. Pass the final ability scores, after background increases. Use English class, species and background names.",
+        "Create a player character sheet in a campaign (2024 rules, SRD 5.2.1). For the 12 SRD classes the engine fills in the Hit Point Die, saving throw proficiencies, spell slots and, when hpMax is left out, the Hit Point maximum. The SRD backgrounds (Acolyte, Criminal, Sage, Soldier) add their skills and origin feat; the SRD species set size, Speed, Darkvision and Dwarven Toughness. The engine checks and applies backgroundIncreases (then abilities are the scores before the increases), checks classSkills against the starting class's list, adds Common to the languages, and fills in equipment and gold from lettered startingEquipment choices. Call creation_options for the choices. Use English class, species and background names.",
       inputSchema: z.object({
         campaign: campaignId,
         name: z.string().min(1).max(100),
@@ -103,11 +103,33 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
           .min(1)
           .max(12)
           .describe("Class levels, starting class first, for example [{ name: 'Fighter', level: 3 }]"),
-        abilities: abilityScoresSchema.describe("Final ability scores, 1 to 30"),
+        abilities: abilityScoresSchema.describe(
+          "Ability scores, 1 to 30; the scores before increases when backgroundIncreases is given",
+        ),
+        backgroundIncreases: z
+          .object({
+            str: z.number().int().min(1).max(2).optional(),
+            dex: z.number().int().min(1).max(2).optional(),
+            con: z.number().int().min(1).max(2).optional(),
+            int: z.number().int().min(1).max(2).optional(),
+            wis: z.number().int().min(1).max(2).optional(),
+            cha: z.number().int().min(1).max(2).optional(),
+          })
+          .optional()
+          .describe("For example { wis: 2, int: 1 } or { int: 1, wis: 1, cha: 1 }"),
         hpMax: z.number().int().min(1).max(999).optional().describe("Leave out to compute it for SRD classes"),
         species: z.string().max(100).optional(),
+        size: z.enum(["Medium", "Small"]).optional().describe("Needed for species that can be either"),
         background: z.string().max(100).optional(),
-        skills: z.array(skillSchema).optional().describe("Skill proficiencies chosen from the class or species"),
+        classSkills: z.array(skillSchema).optional().describe("The starting class's Skill Proficiencies choice"),
+        skills: z.array(skillSchema).optional().describe("Other skill proficiencies, for example from a species trait"),
+        languages: z.array(z.string().max(50)).optional().describe("Languages besides Common"),
+        startingEquipment: z
+          .object({ class: z.enum(["A", "B", "C"]).optional(), background: z.enum(["A", "B"]).optional() })
+          .optional(),
+        equipment: z.array(z.string().max(120)).optional().describe("Other equipment"),
+        gp: z.number().int().min(0).max(100_000).optional().describe("Gold pieces besides Starting Equipment"),
+        alignment: z.string().max(40).optional(),
         savingThrows: z.array(abilitySchema).optional().describe("Only for a starting class outside the SRD"),
         feats: z.array(z.string().max(100)).optional(),
         speed: z.number().int().min(0).max(200).optional().describe("Only for species outside the SRD"),
@@ -126,10 +148,18 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
               name: input.name,
               classes: input.classes,
               abilities: input.abilities,
+              backgroundIncreases: input.backgroundIncreases,
               hpMax: input.hpMax,
               species: input.species,
+              size: input.size,
               background: input.background,
+              classSkills: input.classSkills,
               skills: input.skills,
+              languages: input.languages,
+              startingEquipment: input.startingEquipment,
+              equipment: input.equipment,
+              gp: input.gp,
+              alignment: input.alignment,
               savingThrows: input.savingThrows,
               feats: input.feats,
               speed: input.speed,
