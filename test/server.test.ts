@@ -69,6 +69,7 @@ describe("engine MCP server (built bundle)", () => {
         "ability_scores",
         "campaign_create",
         "campaign_list",
+        "combat_condition",
         "combat_damage",
         "combat_end",
         "combat_next_turn",
@@ -91,6 +92,8 @@ describe("engine MCP server (built bundle)", () => {
         "character_stabilize",
         "character_temp_hp",
         "character_update",
+        "monster_attack",
+        "monster_stats",
         "roll",
       ].sort(),
     );
@@ -323,6 +326,57 @@ describe("campaigns and characters", () => {
     expect((ended.structuredContent as { defeated: string[] }).defeated).toContain("Goblin 2");
     const again = await client.callTool({ name: "combat_status", arguments: { campaign: "arena" } });
     expect(again.isError).toBe(true);
+  });
+
+  it("fights SRD monsters: stat blocks, monster attacks and conditions that end on a turn", async () => {
+    const list = await client.callTool({ name: "monster_stats", arguments: {} });
+    expect((list.structuredContent as { monsters: unknown[] }).monsters).toHaveLength(10);
+
+    await client.callTool({ name: "campaign_create", arguments: { name: "Crypt" } });
+    await client.callTool({
+      name: "character_create",
+      arguments: {
+        campaign: "crypt",
+        name: "Bram",
+        classes: [{ name: "Fighter", level: 1 }],
+        abilities: { str: 16, dex: 12, con: 14, int: 10, wis: 12, cha: 8 },
+      },
+    });
+    const started = await client.callTool({
+      name: "combat_start",
+      arguments: { campaign: "crypt", characters: ["bram"], monsters: [{ srd: "Ghoul" }] },
+    });
+    const ghoul = (started.structuredContent as { order: Array<{ id: string; ac: number; monster: string | null }> }).order.find(
+      (entry) => entry.monster === "Ghoul",
+    );
+    expect(ghoul).toMatchObject({ id: "ghoul", ac: 12 });
+
+    const bite = await client.callTool({
+      name: "monster_attack",
+      arguments: { campaign: "crypt", attacker: "ghoul", attack: "Bite", target: "bram" },
+    });
+    expect(bite.isError).toBeFalsy();
+    const result = bite.structuredContent as { targetAc: number; hit: boolean; applied: string[] };
+    expect(result.targetAc).toBe(11);
+    expect(result.applied.length > 0).toBe(result.hit);
+
+    const paralyzed = await client.callTool({
+      name: "combat_condition",
+      arguments: { campaign: "crypt", target: "bram", condition: "paralyzed", ends: "end", of: "bram" },
+    });
+    expect((paralyzed.structuredContent as { effects: unknown[] }).effects).toHaveLength(1);
+
+    let reminders: string[] = [];
+    for (let step = 0; step < 2 && !reminders.some((line) => line.startsWith("Paralyzed ends")); step++) {
+      const turn = await client.callTool({ name: "combat_next_turn", arguments: { campaign: "crypt" } });
+      reminders = (turn.structuredContent as { reminders: string[] }).reminders;
+    }
+    expect(reminders.some((line) => line.startsWith("Paralyzed ends"))).toBe(true);
+    const sheet = await client.callTool({ name: "character_get", arguments: { campaign: "crypt", character: "bram" } });
+    expect((sheet.structuredContent as { character: { conditions: string[] } }).character.conditions).not.toContain(
+      "paralyzed",
+    );
+    await client.callTool({ name: "combat_end", arguments: { campaign: "crypt" } });
   });
 
   it("reports an unknown campaign as a tool error", async () => {

@@ -42,6 +42,8 @@ They appear in Claude Code as `mcp__plugin_dnd-tool_engine__<tool>`.
 | `character_equip` | Armor, Shield and Armor Class |
 | `character_attack` | Weapon attacks |
 | `combat_start`, `combat_status`, `combat_next_turn`, `combat_damage`, `combat_end` | Initiative, turns and monsters in combat |
+| `combat_condition` | Conditions in combat, with optional turn-based durations |
+| `monster_stats`, `monster_attack` | SRD stat blocks and monster attacks |
 
 Add when needed: `agents/`, `hooks/hooks.json` (commands reference plugin files through `${CLAUDE_PLUGIN_ROOT}`), `output-styles/`.
 

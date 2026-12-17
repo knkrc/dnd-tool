@@ -36329,13 +36329,13 @@ var POINT_BUY_COSTS = {
 };
 var POINT_BUY_BUDGET = 27;
 var BACKGROUND_INCREASE_CAP = 20;
-function pointBuy(scores) {
+function pointBuy(scores2) {
   const costs = {};
   for (const ability of ABILITIES) {
-    const cost = POINT_BUY_COSTS[scores[ability]];
+    const cost = POINT_BUY_COSTS[scores2[ability]];
     if (cost === void 0) {
       throw new RuleError(
-        `Point Cost allows scores from 8 to 15 before background increases; ${ABILITY_NAMES[ability]} is ${scores[ability]}.`
+        `Point Cost allows scores from 8 to 15 before background increases; ${ABILITY_NAMES[ability]} is ${scores2[ability]}.`
       );
     }
     costs[ability] = cost;
@@ -36350,7 +36350,7 @@ function rollAbilityScores(roller) {
   const rolls = Array.from({ length: 6 }, () => roll("4d6kh3", { roller }));
   return { scores: rolls.map((result) => result.total), rolls };
 }
-function applyBackgroundIncreases(scores, background, increases) {
+function applyBackgroundIncreases(scores2, background, increases) {
   const entries = Object.entries(increases).filter(([, value]) => value !== void 0 && value !== 0);
   const allowed = background.abilityScores.map((ability) => ABILITY_NAMES[ability]).join(", ");
   for (const [ability] of entries) {
@@ -36366,7 +36366,7 @@ function applyBackgroundIncreases(scores, background, increases) {
       `Background increases must be +2 and +1 to two different abilities, or +1 to all three of ${allowed}.`
     );
   }
-  const result = { ...scores };
+  const result = { ...scores2 };
   for (const [ability, value] of entries) {
     const raised = result[ability] + value;
     if (raised > BACKGROUND_INCREASE_CAP) {
@@ -37069,13 +37069,26 @@ var combatantSchema = external_exports.object({
   /** Monsters only; characters use their sheet. */
   ac: int2.nullable(),
   hp: external_exports.object({ max: int2.min(1), current: int2.min(0) }).nullable(),
-  defeated: external_exports.boolean()
+  defeated: external_exports.boolean(),
+  /** SRD monster name, when the combatant uses an SRD stat block. */
+  monster: external_exports.string().nullable().default(null),
+  /** Monsters only; characters keep their conditions on the sheet. */
+  conditions: external_exports.array(external_exports.enum(LISTED_CONDITIONS)).default([])
+});
+var effectSchema = external_exports.object({
+  id: external_exports.string(),
+  target: external_exports.string(),
+  condition: external_exports.enum(LISTED_CONDITIONS),
+  ends: external_exports.enum(["start", "end"]),
+  of: external_exports.string(),
+  turns: int2.min(1)
 });
 var combatSchema = external_exports.object({
   schemaVersion: external_exports.literal(1),
   round: int2.min(1),
   turn: int2.min(0),
   combatants: external_exports.array(combatantSchema).min(1),
+  effects: external_exports.array(effectSchema).default([]),
   startedAt: external_exports.string()
 });
 function signed2(value) {
@@ -37106,7 +37119,9 @@ function startCombat(characters, monsters, surprised, roller, now2) {
       initiativeBonus: abilityModifier(character.abilities.dex),
       ac: null,
       hp: null,
-      defeated: false
+      defeated: false,
+      monster: null,
+      conditions: []
     });
     rolls.push({ ids: [character.id], name: character.name, breakdown: test.roll?.breakdown ?? "", total });
   }
@@ -37122,6 +37137,7 @@ function startCombat(characters, monsters, surprised, roller, now2) {
       for (let suffix = 2; used.has(id); suffix++) id = `${base}-${suffix}`;
       used.add(id);
       ids.push(id);
+      const hpMax = typeof group.hpMax === "number" ? group.hpMax : group.hpMax[index - 1] ?? 1;
       combatants.push({
         id,
         name: count2 > 1 ? `${group.name} ${index}` : group.name,
@@ -37129,16 +37145,41 @@ function startCombat(characters, monsters, surprised, roller, now2) {
         initiative: result.total,
         initiativeBonus: bonus,
         ac: group.ac,
-        hp: { max: group.hpMax, current: group.hpMax },
-        defeated: false
+        hp: { max: hpMax, current: hpMax },
+        defeated: false,
+        monster: group.monster ?? null,
+        conditions: []
       });
     }
     rolls.push({ ids, name: group.name, breakdown: result.breakdown, total: result.total });
   }
   return {
-    combat: { schemaVersion: 1, round: 1, turn: 0, combatants: sortByInitiative(combatants), startedAt: now2 },
+    combat: {
+      schemaVersion: 1,
+      round: 1,
+      turn: 0,
+      combatants: sortByInitiative(combatants),
+      effects: [],
+      startedAt: now2
+    },
     rolls
   };
+}
+function passTurnBoundaries(combat, ended, started) {
+  const next = structuredClone(combat);
+  const expired = [];
+  const remaining = [];
+  for (const effect of next.effects) {
+    const crossed = effect.ends === "end" && effect.of === ended || effect.ends === "start" && effect.of === started;
+    const turns = crossed ? effect.turns - 1 : effect.turns;
+    if (turns <= 0) expired.push(effect);
+    else remaining.push({ ...effect, turns });
+  }
+  next.effects = remaining;
+  return { combat: next, expired };
+}
+function conditionStillImposed(combat, effect) {
+  return combat.effects.some((other) => other.target === effect.target && other.condition === effect.condition);
 }
 function advanceTurn(combat, skip) {
   const next = structuredClone(combat);
@@ -37511,8 +37552,8 @@ function assertMulticlassPrerequisites(character, newClass) {
   for (const name of [newClass, ...character.classes.map((entry) => entry.name)]) {
     const data = findClass(name);
     if (data === void 0) continue;
-    const scores = data.primaryAbilities.map((ability) => character.abilities[ability]);
-    const met = data.primaryAbilityRule === "any" ? scores.some((value) => value >= 13) : scores.every((value) => value >= 13);
+    const scores2 = data.primaryAbilities.map((ability) => character.abilities[ability]);
+    const met = data.primaryAbilityRule === "any" ? scores2.some((value) => value >= 13) : scores2.every((value) => value >= 13);
     if (!met) {
       const joiner = data.primaryAbilityRule === "any" ? " or " : " and ";
       missing.push(`${data.name} needs ${data.primaryAbilities.map((a) => ABILITY_NAMES[a]).join(joiner)} 13+`);
@@ -38451,6 +38492,336 @@ function registerCharacterTools(server, store, roller) {
   );
 }
 
+// src/tools/combat.ts
+import { randomUUID } from "node:crypto";
+
+// src/data/monsters.ts
+function scores([str, dex, con, int5, wis, cha]) {
+  return { str, dex, con, int: int5, wis, cha };
+}
+function attack(name, kind, toHit, where, dice, bonus, damageType, more = {}) {
+  return {
+    name,
+    kind,
+    toHit,
+    reach: where.reach ?? null,
+    range: where.range ?? null,
+    dice,
+    bonus,
+    damageType,
+    extra: more.extra ?? null,
+    extraWithAdvantage: more.extraWithAdvantage ?? null,
+    effect: more.effect ?? null
+  };
+}
+var PACK_TACTICS = (who) => ({
+  name: "Pack Tactics",
+  text: `The ${who} has Advantage on an attack roll against a creature if at least one of the ${who}'s allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition.`
+});
+var MONSTERS = [
+  {
+    name: "Ghoul",
+    sizeAndType: "Medium Undead",
+    alignment: "Chaotic Evil",
+    ac: 12,
+    initiative: 2,
+    hp: 22,
+    hpDice: "5d8",
+    speed: "30 ft.",
+    abilities: scores([13, 15, 10, 7, 10, 6]),
+    saves: scores([1, 2, 0, -2, 0, -2]),
+    skills: null,
+    vulnerabilities: null,
+    immunities: "Poison; Charmed, Exhaustion, Poisoned",
+    gear: null,
+    senses: "Darkvision 60 ft.; Passive Perception 10",
+    languages: "Common",
+    cr: "1",
+    xp: 200,
+    pb: 2,
+    traits: [],
+    multiattack: "The ghoul makes two Bite attacks.",
+    attacks: [
+      attack("Bite", "melee", 4, { reach: 5 }, "1d6", 2, "Piercing", {
+        extra: { dice: "1d6", damageType: "Necrotic" }
+      }),
+      attack("Claw", "melee", 4, { reach: 5 }, "1d4", 2, "Slashing", {
+        effect: "If the target is a creature that isn't an Undead or elf, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn."
+      })
+    ],
+    bonusActions: []
+  },
+  {
+    name: "Gnoll Warrior",
+    sizeAndType: "Medium Fiend",
+    alignment: "Chaotic Evil",
+    ac: 15,
+    initiative: 1,
+    hp: 27,
+    hpDice: "6d8",
+    speed: "30 ft.",
+    abilities: scores([14, 12, 11, 6, 10, 7]),
+    saves: scores([2, 1, 0, -2, 0, -2]),
+    skills: null,
+    vulnerabilities: null,
+    immunities: null,
+    gear: null,
+    senses: "Darkvision 60 ft.; Passive Perception 10",
+    languages: "Gnoll",
+    cr: "1/2",
+    xp: 100,
+    pb: 2,
+    traits: [],
+    multiattack: null,
+    attacks: [
+      attack("Rend", "melee", 4, { reach: 5 }, "1d6", 2, "Piercing"),
+      attack("Bone Bow", "ranged", 3, { range: [150, 600] }, "1d10", 1, "Piercing")
+    ],
+    bonusActions: [
+      {
+        name: "Rampage (1/Day)",
+        text: "Immediately after dealing damage to a creature that is already Bloodied, the gnoll moves up to half its Speed, and it makes one Rend attack."
+      }
+    ]
+  },
+  {
+    name: "Goblin Warrior",
+    sizeAndType: "Small Fey (Goblinoid)",
+    alignment: "Chaotic Neutral",
+    ac: 15,
+    initiative: 2,
+    hp: 10,
+    hpDice: "3d6",
+    speed: "30 ft.",
+    abilities: scores([8, 15, 10, 10, 8, 8]),
+    saves: scores([-1, 2, 0, 0, -1, -1]),
+    skills: "Stealth +6",
+    vulnerabilities: null,
+    immunities: null,
+    gear: "Leather Armor, Scimitar, Shield, Shortbow",
+    senses: "Darkvision 60 ft.; Passive Perception 9",
+    languages: "Common, Goblin",
+    cr: "1/4",
+    xp: 50,
+    pb: 2,
+    traits: [],
+    multiattack: null,
+    attacks: [
+      attack("Scimitar", "melee", 4, { reach: 5 }, "1d6", 2, "Slashing", {
+        extraWithAdvantage: { dice: "1d4", damageType: "Slashing" }
+      }),
+      attack("Shortbow", "ranged", 4, { range: [80, 320] }, "1d6", 2, "Piercing", {
+        extraWithAdvantage: { dice: "1d4", damageType: "Piercing" }
+      })
+    ],
+    bonusActions: [{ name: "Nimble Escape", text: "The goblin takes the Disengage or Hide action." }]
+  },
+  {
+    name: "Kobold Warrior",
+    sizeAndType: "Small Dragon",
+    alignment: "Neutral",
+    ac: 14,
+    initiative: 2,
+    hp: 7,
+    hpDice: "3d6-3",
+    speed: "30 ft.",
+    abilities: scores([7, 15, 9, 8, 7, 8]),
+    saves: scores([-2, 2, -1, -1, -2, -1]),
+    skills: null,
+    vulnerabilities: null,
+    immunities: null,
+    gear: "Daggers (3)",
+    senses: "Darkvision 60 ft.; Passive Perception 8",
+    languages: "Common, Draconic",
+    cr: "1/8",
+    xp: 25,
+    pb: 2,
+    traits: [
+      PACK_TACTICS("kobold"),
+      {
+        name: "Sunlight Sensitivity",
+        text: "While in sunlight, the kobold has Disadvantage on ability checks and attack rolls."
+      }
+    ],
+    multiattack: null,
+    attacks: [attack("Dagger", "melee or ranged", 4, { reach: 5, range: [20, 60] }, "1d4", 2, "Piercing")],
+    bonusActions: []
+  },
+  {
+    name: "Ogre",
+    sizeAndType: "Large Giant",
+    alignment: "Chaotic Evil",
+    ac: 11,
+    initiative: -1,
+    hp: 68,
+    hpDice: "8d10+24",
+    speed: "40 ft.",
+    abilities: scores([19, 8, 16, 5, 7, 7]),
+    saves: scores([4, -1, 3, -3, -2, -2]),
+    skills: null,
+    vulnerabilities: null,
+    immunities: null,
+    gear: "Greatclub, Javelins (3)",
+    senses: "Darkvision 60 ft.; Passive Perception 8",
+    languages: "Common, Giant",
+    cr: "2",
+    xp: 450,
+    pb: 2,
+    traits: [],
+    multiattack: null,
+    attacks: [
+      attack("Greatclub", "melee", 6, { reach: 5 }, "2d8", 4, "Bludgeoning"),
+      attack("Javelin", "melee or ranged", 6, { reach: 5, range: [30, 120] }, "2d6", 4, "Piercing")
+    ],
+    bonusActions: []
+  },
+  {
+    name: "Skeleton",
+    sizeAndType: "Medium Undead",
+    alignment: "Lawful Evil",
+    ac: 14,
+    initiative: 3,
+    hp: 13,
+    hpDice: "2d8+4",
+    speed: "30 ft.",
+    abilities: scores([10, 16, 15, 6, 8, 5]),
+    saves: scores([0, 3, 2, -2, -1, -3]),
+    skills: null,
+    vulnerabilities: "Bludgeoning",
+    immunities: "Poison; Exhaustion, Poisoned",
+    gear: "Shortbow, Shortsword",
+    senses: "Darkvision 60 ft.; Passive Perception 9",
+    languages: "Understands Common plus one other language but can't speak",
+    cr: "1/4",
+    xp: 50,
+    pb: 2,
+    traits: [],
+    multiattack: null,
+    attacks: [
+      attack("Shortsword", "melee", 5, { reach: 5 }, "1d6", 3, "Piercing"),
+      attack("Shortbow", "ranged", 5, { range: [80, 320] }, "1d6", 3, "Piercing")
+    ],
+    bonusActions: []
+  },
+  {
+    name: "Warrior Infantry",
+    sizeAndType: "Medium or Small Humanoid",
+    alignment: "Neutral",
+    ac: 13,
+    initiative: 0,
+    hp: 9,
+    hpDice: "2d8",
+    speed: "30 ft.",
+    abilities: scores([13, 11, 11, 8, 11, 8]),
+    saves: scores([1, 0, 0, -1, 0, -1]),
+    skills: null,
+    vulnerabilities: null,
+    immunities: null,
+    gear: "Chain Shirt, Spear",
+    senses: "Passive Perception 10",
+    languages: "Common",
+    cr: "1/8",
+    xp: 25,
+    pb: 2,
+    traits: [PACK_TACTICS("warrior")],
+    multiattack: null,
+    attacks: [attack("Spear", "melee or ranged", 3, { reach: 5, range: [20, 60] }, "1d6", 1, "Piercing")],
+    bonusActions: []
+  },
+  {
+    name: "Wolf",
+    sizeAndType: "Medium Beast",
+    alignment: "Unaligned",
+    ac: 12,
+    initiative: 2,
+    hp: 11,
+    hpDice: "2d8+2",
+    speed: "40 ft.",
+    abilities: scores([14, 15, 12, 3, 12, 6]),
+    saves: scores([2, 2, 1, -4, 1, -2]),
+    skills: "Perception +5, Stealth +4",
+    vulnerabilities: null,
+    immunities: null,
+    gear: null,
+    senses: "Darkvision 60 ft.; Passive Perception 15",
+    languages: "None",
+    cr: "1/4",
+    xp: 50,
+    pb: 2,
+    traits: [PACK_TACTICS("wolf")],
+    multiattack: null,
+    attacks: [
+      attack("Bite", "melee", 4, { reach: 5 }, "1d6", 2, "Piercing", {
+        effect: "If the target is a Medium or smaller creature, it has the Prone condition."
+      })
+    ],
+    bonusActions: []
+  },
+  {
+    name: "Worg",
+    sizeAndType: "Large Fey",
+    alignment: "Neutral Evil",
+    ac: 13,
+    initiative: 1,
+    hp: 26,
+    hpDice: "4d10+4",
+    speed: "50 ft.",
+    abilities: scores([16, 13, 13, 7, 11, 8]),
+    saves: scores([3, 1, 1, -2, 0, -1]),
+    skills: "Perception +4",
+    vulnerabilities: null,
+    immunities: null,
+    gear: null,
+    senses: "Darkvision 60 ft.; Passive Perception 14",
+    languages: "Goblin, Worg",
+    cr: "1/2",
+    xp: 100,
+    pb: 2,
+    traits: [],
+    multiattack: null,
+    attacks: [
+      attack("Bite", "melee", 5, { reach: 5 }, "1d8", 3, "Piercing", {
+        effect: "The next attack roll made against the target before the start of the worg's next turn has Advantage."
+      })
+    ],
+    bonusActions: []
+  },
+  {
+    name: "Zombie",
+    sizeAndType: "Medium Undead",
+    alignment: "Neutral Evil",
+    ac: 8,
+    initiative: -2,
+    hp: 15,
+    hpDice: "2d8+6",
+    speed: "20 ft.",
+    abilities: scores([13, 6, 16, 3, 6, 5]),
+    saves: scores([1, -2, 3, -4, 0, -3]),
+    skills: null,
+    vulnerabilities: null,
+    immunities: "Poison; Exhaustion, Poisoned",
+    gear: null,
+    senses: "Darkvision 60 ft.; Passive Perception 8",
+    languages: "Understands Common plus one other language but can't speak",
+    cr: "1/4",
+    xp: 50,
+    pb: 2,
+    traits: [
+      {
+        name: "Undead Fortitude",
+        text: "If damage reduces the zombie to 0 Hit Points, it makes a Constitution saving throw (DC 5 plus the damage taken) unless the damage is Radiant or from a Critical Hit. On a successful save, the zombie drops to 1 Hit Point instead."
+      }
+    ],
+    multiattack: null,
+    attacks: [attack("Slam", "melee", 3, { reach: 5 }, "1d8", 1, "Bludgeoning")],
+    bonusActions: []
+  }
+];
+function findMonster(name) {
+  const key = name.trim().toLowerCase();
+  return MONSTERS.find((monster) => monster.name.toLowerCase() === key);
+}
+
 // src/rules/attack.ts
 var ATTACKER_REMINDERS = [
   "blinded",
@@ -38519,14 +38890,14 @@ function weaponAttack(character, input2, roller) {
   if (advantage && disadvantage) notes.push("Advantage and Disadvantage cancel out.");
   else if (advantage) mode = "advantage";
   else if (disadvantage) mode = "disadvantage";
-  const attack = roll(
+  const attack2 = roll(
     `1d20${signed3(abilityMod)}${signed3(proficiency)}${signed3(input2.attackBonus ?? 0)}${signed3(exhaustion)}`,
     { mode, roller }
   );
-  const natural = attack.d20?.natural ?? 0;
+  const natural = attack2.d20?.natural ?? 0;
   const critical = natural === 20;
   const targetAc = input2.targetAc ?? null;
-  let hit = targetAc === null ? null : attack.total >= targetAc;
+  let hit = targetAc === null ? null : attack2.total >= targetAc;
   if (natural === 20) hit = true;
   if (natural === 1) hit = false;
   let damage = null;
@@ -38544,7 +38915,7 @@ function weaponAttack(character, input2, roller) {
     weapon: weapon.name,
     ability,
     proficient,
-    attack,
+    attack: attack2,
     natural,
     critical,
     hit,
@@ -38552,6 +38923,67 @@ function weaponAttack(character, input2, roller) {
     damage,
     damageTotal: damage === null ? 0 : Math.max(0, damage.total),
     damageType: weapon.damageType,
+    notes
+  };
+}
+
+// src/rules/monster-attack.ts
+function signed4(value) {
+  if (value === 0) return "";
+  return value < 0 ? `${value}` : `+${value}`;
+}
+function findMonsterAttack(monster, name) {
+  const key = name.trim().toLowerCase();
+  const found = monster.attacks.find((attack2) => attack2.name.toLowerCase() === key);
+  if (found === void 0) {
+    throw new RuleError(
+      `${monster.name} has no "${name}" attack; its attacks are ${monster.attacks.map((attack2) => attack2.name).join(", ")}.`
+    );
+  }
+  return found;
+}
+function monsterAttack(monster, attackName, input2, roller) {
+  const attack2 = findMonsterAttack(monster, attackName);
+  const notes = [];
+  let disadvantage = input2.disadvantage ?? false;
+  if (input2.poisoned) {
+    disadvantage = true;
+    notes.push("Poisoned: Disadvantage on attack rolls.");
+  }
+  const advantage = input2.advantage ?? false;
+  let mode = "normal";
+  if (advantage && disadvantage) notes.push("Advantage and Disadvantage cancel out.");
+  else if (advantage) mode = "advantage";
+  else if (disadvantage) mode = "disadvantage";
+  const attackRoll = roll(`1d20${signed4(attack2.toHit)}`, { mode, roller });
+  const natural = attackRoll.d20?.natural ?? 0;
+  const critical = natural === 20;
+  const targetAc = input2.targetAc ?? null;
+  let hit = targetAc === null ? null : attackRoll.total >= targetAc;
+  if (natural === 20) hit = true;
+  if (natural === 1) hit = false;
+  const damage = [];
+  if (hit !== false) {
+    const parts = [{ dice: attack2.dice, bonus: attack2.bonus, damageType: attack2.damageType }];
+    if (attack2.extra !== null) parts.push({ ...attack2.extra, bonus: 0 });
+    if (attack2.extraWithAdvantage !== null && mode === "advantage") parts.push({ ...attack2.extraWithAdvantage, bonus: 0 });
+    for (const part of parts) {
+      const result = roll(`${critical ? criticalDice(part.dice) : part.dice}${signed4(part.bonus)}`, { roller });
+      damage.push({ roll: result, damageType: part.damageType, total: Math.max(0, result.total) });
+    }
+    if (critical) notes.push("Critical Hit: the damage dice are rolled twice.");
+  }
+  return {
+    monster: monster.name,
+    attack: attack2.name,
+    roll: attackRoll,
+    natural,
+    critical,
+    hit,
+    targetAc,
+    damage,
+    damageTotal: damage.reduce((sum, part) => sum + part.total, 0),
+    effect: hit === false ? null : attack2.effect,
     notes
   };
 }
@@ -38569,9 +39001,15 @@ var combatantStatus = external_exports.object({
   hp: external_exports.object({ max: int3, current: int3, temp: int3 }),
   defeated: external_exports.boolean(),
   dying: external_exports.boolean(),
-  conditions: external_exports.array(external_exports.string())
+  conditions: external_exports.array(external_exports.string()),
+  monster: external_exports.string().nullable().describe("SRD stat block, for monster_attack")
 });
-var statusOutput = external_exports.object({ round: int3, turn: combatantStatus, order: external_exports.array(combatantStatus) });
+var statusOutput = external_exports.object({
+  round: int3,
+  turn: combatantStatus,
+  order: external_exports.array(combatantStatus),
+  effects: external_exports.array(effectSchema).describe("Conditions that end at a turn boundary")
+});
 var damageFlags = {
   critical: external_exports.boolean().optional().describe("The damage comes from a Critical Hit"),
   resistance: external_exports.boolean().optional(),
@@ -38597,7 +39035,8 @@ async function buildStatus(store, campaign, combat) {
         hp: sheet.hp,
         defeated: sheet.dead,
         dying: sheet.dying,
-        conditions: sheet.conditions
+        conditions: sheet.conditions,
+        monster: null
       });
     } else {
       order.push({
@@ -38609,13 +39048,35 @@ async function buildStatus(store, campaign, combat) {
         hp: { max: combatant.hp?.max ?? 1, current: combatant.hp?.current ?? 0, temp: 0 },
         defeated: combatant.defeated,
         dying: false,
-        conditions: []
+        conditions: combatant.conditions,
+        monster: combatant.monster
       });
     }
   }
   const turn = order[combat.turn] ?? order[0];
   if (turn === void 0) throw new RuleError("The combat has no combatants.");
-  return { round: combat.round, turn, order };
+  return { round: combat.round, turn, order, effects: combat.effects };
+}
+async function setCondition(store, campaign, combat, target, condition, present) {
+  const index = combat.combatants.findIndex((entry) => entry.id === target);
+  const combatant = combat.combatants[index];
+  if (combatant === void 0) throw new RuleError(`No combatant "${target}" in this combat; see combat_status.`);
+  if (combatant.kind === "character") {
+    const outcome = changeConditions(
+      await store.getCharacter(campaign, combatant.id),
+      present ? { add: [condition] } : { remove: [condition] }
+    );
+    await store.saveCharacter(campaign, outcome.character);
+    return { combat, events: outcome.events.map((event) => `${combatant.name}: ${event}`) };
+  }
+  const next = structuredClone(combat);
+  const monster = next.combatants[index];
+  if (monster === void 0) return { combat, events: [] };
+  const has = monster.conditions.includes(condition);
+  if (present && !has) monster.conditions.push(condition);
+  if (!present && has) monster.conditions = monster.conditions.filter((entry) => entry !== condition);
+  const events = present === has ? [`${monster.name} is ${present ? "already" : "not"} ${conditionName(condition)}.`] : [`${monster.name}: ${present ? "now" : "no longer"} ${conditionName(condition)}.`];
+  return { combat: next, events };
 }
 function statusText(status) {
   const lines = [`Round ${status.round}. Turn: ${status.turn.name}.`];
@@ -38647,16 +39108,18 @@ function registerCombatTools(server, store, roller) {
     "combat_start",
     {
       title: "Start a combat",
-      description: "Start a combat in a campaign. The engine rolls Initiative for every combatant: a Dexterity check for each character (with Exhaustion and conditions), and one roll per group of identical monsters, with Disadvantage for the surprised. Returns the turn order; monsters get ids such as goblin-1.",
+      description: "Start a combat in a campaign. The engine rolls Initiative for every combatant: a Dexterity check for each character (with Exhaustion and conditions), and one roll per group of identical monsters, with Disadvantage for the surprised. Monsters come from an SRD stat block (srd, see monster_stats; then monster_attack works) or from your own name, ac and hpMax. Returns the turn order; monsters get ids such as goblin-warrior-1.",
       inputSchema: external_exports.object({
         campaign: campaignId2,
         characters: external_exports.array(external_exports.string()).optional().describe("Character ids"),
         monsters: external_exports.array(
           external_exports.object({
-            name: external_exports.string().min(1).max(60),
+            srd: external_exports.string().max(60).optional().describe("SRD stat block name, for example 'Goblin Warrior'"),
+            hp: external_exports.enum(["average", "roll"]).optional().describe("SRD monsters: average Hit Points (default) or rolled"),
+            name: external_exports.string().min(1).max(60).optional().describe("Custom monsters; also renames an SRD monster"),
             count: external_exports.number().int().min(1).max(20).optional(),
-            ac: external_exports.number().int().min(1).max(40),
-            hpMax: external_exports.number().int().min(1).max(1e3),
+            ac: external_exports.number().int().min(1).max(40).optional(),
+            hpMax: external_exports.number().int().min(1).max(1e3).optional(),
             initiativeBonus: external_exports.number().int().min(-10).max(20).optional()
           })
         ).optional(),
@@ -38675,7 +39138,29 @@ function registerCombatTools(server, store, roller) {
         }
         const sheets = [];
         for (const id of characters) sheets.push(await store.getCharacter(campaign, id));
-        const { combat, rolls } = startCombat(sheets, monsters, surprised, roller, (/* @__PURE__ */ new Date()).toISOString());
+        const groups = monsters.map((entry) => {
+          const count2 = entry.count ?? 1;
+          if (entry.srd !== void 0) {
+            const data = findMonster(entry.srd);
+            if (data === void 0) {
+              throw new RuleError(`"${entry.srd}" is not in the SRD stat blocks; see monster_stats.`);
+            }
+            const hpMax = entry.hp === "roll" ? Array.from({ length: count2 }, () => Math.max(1, roll(data.hpDice, { roller }).total)) : data.hp;
+            return {
+              name: entry.name ?? data.name,
+              count: count2,
+              ac: data.ac,
+              hpMax,
+              initiativeBonus: data.initiative,
+              monster: data.name
+            };
+          }
+          if (entry.name === void 0 || entry.ac === void 0 || entry.hpMax === void 0) {
+            throw new RuleError("A custom monster needs name, ac and hpMax; or give srd for an SRD stat block.");
+          }
+          return { name: entry.name, count: count2, ac: entry.ac, hpMax: entry.hpMax, initiativeBonus: entry.initiativeBonus };
+        });
+        const { combat, rolls } = startCombat(sheets, groups, surprised, roller, (/* @__PURE__ */ new Date()).toISOString());
         await store.saveCombat(campaign, combat);
         await store.appendLog(campaign, { tool: "combat_start", initiative: rolls.map((r) => ({ name: r.name, total: r.total })) });
         const status = await buildStatus(store, campaign, combat);
@@ -38721,11 +39206,20 @@ ${statusText(status)}`)],
         const combat = await activeCombat(store, campaign);
         const before = await buildStatus(store, campaign, combat);
         const out = new Set(before.order.filter((entry) => entry.defeated).map((entry) => entry.id));
-        const { combat: next, newRound } = advanceTurn(combat, (combatant) => out.has(combatant.id));
+        const advanced = advanceTurn(combat, (combatant) => out.has(combatant.id));
+        const newRound = advanced.newRound;
+        const startedId = advanced.combat.combatants[advanced.combat.turn]?.id ?? "";
+        let { combat: next, expired } = passTurnBoundaries(advanced.combat, before.turn.id, startedId);
+        const reminders = [];
+        for (const effect of expired) {
+          if (conditionStillImposed(next, effect)) continue;
+          const result = await setCondition(store, campaign, next, effect.target, effect.condition, false);
+          next = result.combat;
+          reminders.push(`${conditionName(effect.condition)} ends (${effect.ends} of ${effect.of}'s turn). ${result.events.join(" ")}`);
+        }
         await store.saveCombat(campaign, next);
         const status = await buildStatus(store, campaign, next);
-        const reminders = [];
-        if (newRound) reminders.push(`Round ${status.round} begins.`);
+        if (newRound) reminders.unshift(`Round ${status.round} begins.`);
         if (status.turn.dying) {
           reminders.push(`${status.turn.name} is dying: roll a Death Saving Throw with character_death_save.`);
         }
@@ -38879,6 +39373,194 @@ ${statusText(status)}`)],
       }
     }
   );
+  server.registerTool(
+    "monster_attack",
+    {
+      title: "Make a monster attack",
+      description: "Make an attack from a monster's SRD stat block in the running combat. The engine rolls the attack with the listed bonus (Disadvantage when the monster is Poisoned), applies natural 20 and natural 1, rolls the damage (dice twice on a Critical Hit, plus extra damage such as a Ghoul's Necrotic, or a goblin's extra die with Advantage), and applies it to the target on a hit. Effects such as knocking a target Prone are returned for the DM to apply with combat_condition. For a Multiattack, call it once per attack.",
+      inputSchema: external_exports.object({
+        campaign: campaignId2,
+        attacker: external_exports.string().describe("Monster combatant id, for example goblin-warrior-1"),
+        attack: external_exports.string().min(1).max(60).describe("Attack name from the stat block, for example 'Scimitar'"),
+        target: external_exports.string().optional().describe("Combatant id; its AC is used and the damage applied on a hit"),
+        targetAc: external_exports.number().int().min(1).max(40).optional(),
+        advantage: external_exports.boolean().optional(),
+        disadvantage: external_exports.boolean().optional()
+      }),
+      outputSchema: external_exports.object({
+        attacker: external_exports.string(),
+        target: external_exports.string().nullable(),
+        monster: external_exports.string(),
+        attack: external_exports.string(),
+        roll: rollOutput,
+        natural: int3,
+        critical: external_exports.boolean(),
+        hit: external_exports.boolean().nullable(),
+        targetAc: int3.nullable(),
+        damage: external_exports.array(external_exports.object({ roll: rollOutput, damageType: external_exports.string(), total: int3 })),
+        damageTotal: int3,
+        effect: external_exports.string().nullable(),
+        notes: external_exports.array(external_exports.string()),
+        applied: external_exports.array(external_exports.string())
+      }),
+      annotations: changes2
+    },
+    async (input2) => {
+      try {
+        const combat = await activeCombat(store, input2.campaign);
+        const attacker = combat.combatants.find((entry) => entry.id === input2.attacker);
+        if (attacker === void 0 || attacker.kind !== "monster") {
+          throw new RuleError(`"${input2.attacker}" is not a monster in this combat; see combat_status.`);
+        }
+        if (attacker.defeated) throw new RuleError(`${attacker.name} is defeated.`);
+        const data = attacker.monster === null ? void 0 : findMonster(attacker.monster);
+        if (data === void 0) {
+          throw new RuleError(`${attacker.name} has no SRD stat block; roll its attacks with the roll tool.`);
+        }
+        let targetAc = input2.targetAc;
+        if (input2.target !== void 0) {
+          const status = await buildStatus(store, input2.campaign, combat);
+          const entry = status.order.find((candidate) => candidate.id === input2.target);
+          if (entry === void 0) throw new RuleError(`No combatant "${input2.target}" in this combat; see combat_status.`);
+          targetAc = entry.ac;
+        }
+        const result = monsterAttack(
+          data,
+          input2.attack,
+          {
+            targetAc,
+            advantage: input2.advantage,
+            disadvantage: input2.disadvantage,
+            poisoned: attacker.conditions.includes("poisoned")
+          },
+          roller
+        );
+        let applied = [];
+        if (input2.target !== void 0 && result.hit === true) {
+          const damage = await damageCombatant(
+            store,
+            input2.campaign,
+            combat,
+            input2.target,
+            result.damageTotal,
+            { critical: result.critical },
+            `${attacker.name}'s ${result.attack}`
+          );
+          applied = damage.events;
+        }
+        await store.appendLog(input2.campaign, {
+          tool: "monster_attack",
+          monster: attacker.id,
+          attack: result.attack,
+          target: input2.target,
+          roll: result.roll.total,
+          hit: result.hit,
+          damage: result.damageTotal
+        });
+        const verdict = result.hit === null ? "" : result.hit ? result.critical ? " Critical Hit!" : " Hit." : " Miss.";
+        const lines = [`${attacker.name} uses ${result.attack}: ${result.roll.breakdown}.${verdict}`];
+        for (const part of result.damage) lines.push(`${part.roll.breakdown} ${part.damageType}`);
+        if (result.effect !== null) lines.push(`Effect: ${result.effect}`);
+        lines.push(...result.notes, ...applied);
+        return {
+          content: [textBlock(lines.join("\n"))],
+          structuredContent: { attacker: attacker.id, target: input2.target ?? null, ...result, applied }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "combat_condition",
+    {
+      title: "Set a condition in combat",
+      description: "Add or remove a condition on any combatant (characters keep it on their sheet, monsters in the combat). To make it end by itself, give ends ('start' or 'end'), of (whose turn; default the target) and turns (how many of those turn boundaries; default 1). The Ghoul Claw's 'Paralyzed until the end of its next turn' is ends 'end', of the target, turns 1.",
+      inputSchema: external_exports.object({
+        campaign: campaignId2,
+        target: external_exports.string().describe("Combatant id"),
+        condition: external_exports.enum(LISTED_CONDITIONS),
+        action: external_exports.enum(["add", "remove"]).optional().describe("Default add"),
+        ends: external_exports.enum(["start", "end"]).optional(),
+        of: external_exports.string().optional().describe("Combatant id whose turn ends the condition"),
+        turns: external_exports.number().int().min(1).max(100).optional()
+      }),
+      outputSchema: statusOutput.extend({ events: external_exports.array(external_exports.string()) }),
+      annotations: changes2
+    },
+    async ({ campaign, target, condition, action = "add", ends, of, turns }) => {
+      try {
+        let combat = await activeCombat(store, campaign);
+        const owner = of ?? target;
+        if (ends !== void 0 && !combat.combatants.some((entry) => entry.id === owner)) {
+          throw new RuleError(`No combatant "${owner}" in this combat; see combat_status.`);
+        }
+        const result = await setCondition(store, campaign, combat, target, condition, action === "add");
+        combat = structuredClone(result.combat);
+        const events = [...result.events];
+        if (action === "remove") {
+          combat.effects = combat.effects.filter((effect) => !(effect.target === target && effect.condition === condition));
+        } else if (ends !== void 0) {
+          const effect = {
+            id: randomUUID().slice(0, 8),
+            target,
+            condition,
+            ends,
+            of: owner,
+            turns: turns ?? 1
+          };
+          combat.effects.push(effect);
+          events.push(`${conditionName(condition)} ends at the ${ends} of ${owner}'s turn, after ${effect.turns} such turn(s).`);
+        }
+        await store.saveCombat(campaign, combat);
+        await store.appendLog(campaign, { tool: "combat_condition", target, condition, action, ends, of: owner, turns });
+        const status = await buildStatus(store, campaign, combat);
+        return {
+          content: [textBlock([...events, statusText(status)].join("\n"))],
+          structuredContent: { ...status, events }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
+  server.registerTool(
+    "monster_stats",
+    {
+      title: "SRD monster stat blocks",
+      description: "Without a name, list the SRD 5.2.1 stat blocks the engine knows, with CR and XP. With a name, return the full stat block: AC, Initiative, Hit Points, Speed, ability scores and saves, senses, languages, traits, attacks and bonus actions. Use it to build encounters instead of answering from memory.",
+      inputSchema: external_exports.object({ name: external_exports.string().max(60).optional() }),
+      outputSchema: external_exports.object({
+        monsters: external_exports.array(external_exports.object({ name: external_exports.string(), cr: external_exports.string(), xp: int3, sizeAndType: external_exports.string() })).optional(),
+        monster: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false }
+    },
+    async ({ name }) => {
+      try {
+        if (name === void 0) {
+          const monsters = MONSTERS.map((monster) => ({
+            name: monster.name,
+            cr: monster.cr,
+            xp: monster.xp,
+            sizeAndType: monster.sizeAndType
+          }));
+          return {
+            content: [textBlock(monsters.map((m) => `${m.name} (CR ${m.cr}, ${m.xp} XP)`).join("\n"))],
+            structuredContent: { monsters }
+          };
+        }
+        const data = findMonster(name);
+        if (data === void 0) throw new RuleError(`"${name}" is not in the SRD stat blocks; call monster_stats without a name.`);
+        return {
+          content: [textBlock(`${data.name}: AC ${data.ac}, HP ${data.hp} (${data.hpDice}), CR ${data.cr}.`)],
+          structuredContent: { monster: { ...data } }
+        };
+      } catch (error62) {
+        return toolError(error62);
+      }
+    }
+  );
 }
 
 // src/tools/creation.ts
@@ -39001,7 +39683,7 @@ function registerCreationTools(server, store, roller) {
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
     },
-    async ({ method, scores, campaign }) => {
+    async ({ method, scores: scores2, campaign }) => {
       try {
         if (method === "standard-array") {
           return {
@@ -39019,11 +39701,11 @@ function registerCreationTools(server, store, roller) {
             structuredContent: { method, scores: result.scores, rolls: result.rolls }
           };
         }
-        if (scores === void 0) throw new RuleError("point-buy needs the proposed scores.");
-        const cost = pointBuy(scores);
+        if (scores2 === void 0) throw new RuleError("point-buy needs the proposed scores.");
+        const cost = pointBuy(scores2);
         return {
           content: [textBlock(`Point Cost: ${cost.spent} of ${POINT_BUY_BUDGET} points spent, ${cost.remaining} left.`)],
-          structuredContent: { method, scores: ABILITIES.map((ability) => scores[ability]), pointBuy: cost }
+          structuredContent: { method, scores: ABILITIES.map((ability) => scores2[ability]), pointBuy: cost }
         };
       } catch (error62) {
         return toolError(error62);

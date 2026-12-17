@@ -12,6 +12,7 @@ Working name. An open-source Dungeons & Dragons toolkit (2024 rules, SRD 5.2.1) 
 - SRD classes, backgrounds and species: the engine knows the 12 classes, 4 backgrounds and 9 species of SRD 5.2.1, so it fills in Hit Points, saving throws, skills, Speed and spell slots, levels characters up (including multiclassing) and tracks spell slots and Pact Magic.
 - Checks and saving throws: the engine rolls them with the right modifiers, Proficiency Bonus, Exhaustion and condition effects, and compares them with the DC.
 - Combat: Armor Class from SRD armor and Shields, weapon attacks with the SRD weapons (Finesse, Versatile, Critical Hits), Initiative, turn order and rounds, and monsters with AC and Hit Points that die at 0.
+- Monsters: 10 SRD stat blocks (from Kobold Warrior to Ogre) whose attacks the engine rolls and applies, and conditions that end on their own at the start or end of a turn.
 - Dice results and every change to a character come from the engine, never from numbers the model makes up. Each change is also written to the campaign's log.
 
 ## Install (after the first release)

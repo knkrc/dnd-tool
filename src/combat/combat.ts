@@ -7,6 +7,7 @@ import { roll, type DieRoller } from "../dice/roll.js";
 import { abilityModifier } from "../rules/abilities.js";
 import type { Character } from "../rules/character.js";
 import { d20Test } from "../rules/checks.js";
+import { LISTED_CONDITIONS } from "../rules/conditions.js";
 import { RuleError } from "../rules/errors.js";
 import type { DamageOptions } from "../rules/hitpoints.js";
 
@@ -22,14 +23,30 @@ export const combatantSchema = z.object({
   ac: int.nullable(),
   hp: z.object({ max: int.min(1), current: int.min(0) }).nullable(),
   defeated: z.boolean(),
+  /** SRD monster name, when the combatant uses an SRD stat block. */
+  monster: z.string().nullable().default(null),
+  /** Monsters only; characters keep their conditions on the sheet. */
+  conditions: z.array(z.enum(LISTED_CONDITIONS)).default([]),
 });
 export type Combatant = z.infer<typeof combatantSchema>;
+
+/** A condition that ends at the start or end of a combatant's turn, after `turns` such boundaries. */
+export const effectSchema = z.object({
+  id: z.string(),
+  target: z.string(),
+  condition: z.enum(LISTED_CONDITIONS),
+  ends: z.enum(["start", "end"]),
+  of: z.string(),
+  turns: int.min(1),
+});
+export type TimedEffect = z.infer<typeof effectSchema>;
 
 export const combatSchema = z.object({
   schemaVersion: z.literal(1),
   round: int.min(1),
   turn: int.min(0),
   combatants: z.array(combatantSchema).min(1),
+  effects: z.array(effectSchema).default([]),
   startedAt: z.string(),
 });
 export type Combat = z.infer<typeof combatSchema>;
@@ -38,8 +55,10 @@ export interface MonsterGroup {
   name: string;
   count?: number | undefined;
   ac: number;
-  hpMax: number;
+  /** One maximum for every member, or one per member. */
+  hpMax: number | readonly number[];
   initiativeBonus?: number | undefined;
+  monster?: string | undefined;
 }
 
 export interface InitiativeRoll {
@@ -88,6 +107,8 @@ export function startCombat(
       ac: null,
       hp: null,
       defeated: false,
+      monster: null,
+      conditions: [],
     });
     rolls.push({ ids: [character.id], name: character.name, breakdown: test.roll?.breakdown ?? "", total });
   }
@@ -104,6 +125,7 @@ export function startCombat(
       for (let suffix = 2; used.has(id); suffix++) id = `${base}-${suffix}`;
       used.add(id);
       ids.push(id);
+      const hpMax = typeof group.hpMax === "number" ? group.hpMax : (group.hpMax[index - 1] ?? 1);
       combatants.push({
         id,
         name: count > 1 ? `${group.name} ${index}` : group.name,
@@ -111,17 +133,54 @@ export function startCombat(
         initiative: result.total,
         initiativeBonus: bonus,
         ac: group.ac,
-        hp: { max: group.hpMax, current: group.hpMax },
+        hp: { max: hpMax, current: hpMax },
         defeated: false,
+        monster: group.monster ?? null,
+        conditions: [],
       });
     }
     rolls.push({ ids, name: group.name, breakdown: result.breakdown, total: result.total });
   }
 
   return {
-    combat: { schemaVersion: 1, round: 1, turn: 0, combatants: sortByInitiative(combatants), startedAt: now },
+    combat: {
+      schemaVersion: 1,
+      round: 1,
+      turn: 0,
+      combatants: sortByInitiative(combatants),
+      effects: [],
+      startedAt: now,
+    },
     rolls,
   };
+}
+
+/**
+ * Counts down timed effects when `ended` finishes its turn and `started` begins one, and
+ * returns the effects that run out. The caller removes their conditions.
+ */
+export function passTurnBoundaries(
+  combat: Combat,
+  ended: string,
+  started: string,
+): { combat: Combat; expired: TimedEffect[] } {
+  const next = structuredClone(combat);
+  const expired: TimedEffect[] = [];
+  const remaining: TimedEffect[] = [];
+  for (const effect of next.effects) {
+    const crossed =
+      (effect.ends === "end" && effect.of === ended) || (effect.ends === "start" && effect.of === started);
+    const turns = crossed ? effect.turns - 1 : effect.turns;
+    if (turns <= 0) expired.push(effect);
+    else remaining.push({ ...effect, turns });
+  }
+  next.effects = remaining;
+  return { combat: next, expired };
+}
+
+/** True when another active effect still imposes the same condition on the same target. */
+export function conditionStillImposed(combat: Combat, effect: Pick<TimedEffect, "target" | "condition">): boolean {
+  return combat.effects.some((other) => other.target === effect.target && other.condition === effect.condition);
 }
 
 /** Moves to the next combatant that `skip` doesn't rule out; a new round starts after the last. */

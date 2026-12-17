@@ -27,9 +27,10 @@ curl -fL -o .cache/srd/SRD_CC_v5.2.1.pdf https://media.dndbeyond.com/compendium-
 shasum -a 256 .cache/srd/SRD_CC_v5.2.1.pdf
 pdftotext .cache/srd/SRD_CC_v5.2.1.pdf .cache/srd/SRD_CC_v5.2.1.flow.txt
 pdftotext -layout .cache/srd/SRD_CC_v5.2.1.pdf .cache/srd/SRD_CC_v5.2.1.txt
+pdftotext -raw .cache/srd/SRD_CC_v5.2.1.pdf .cache/srd/SRD_CC_v5.2.1.raw.txt
 ```
 
-`flow.txt` follows the reading order and suits prose; the `-layout` text keeps table columns.
+`flow.txt` follows the reading order and suits prose; the `-layout` text keeps table columns; the `-raw` text keeps monster stat blocks whole.
 
 ## Where each rule comes from
 
@@ -52,6 +53,8 @@ pdftotext -layout .cache/srd/SRD_CC_v5.2.1.pdf .cache/srd/SRD_CC_v5.2.1.txt
 | `src/data/equipment.ts` | Equipment: Armor table; Weapons table |
 | `src/rules/armor.ts`, `src/rules/equip.ts` | Character Creation: base Armor Class 10 plus the Dexterity modifier; Equipment: Armor table and Shield; Barbarian and Monk: Unarmored Defense; Core <Class> Traits tables: Armor Training |
 | `src/rules/attack.ts` | Character Creation: melee and ranged attack bonus; Playing the Game: natural 20 and natural 1 on attack rolls, Critical Hits, damage can be 0 but not negative; Equipment: Finesse, Thrown and Versatile properties; Core <Class> Traits tables: Weapon Proficiencies |
+| `src/data/monsters.ts` | Monsters and Animals: Ghoul, Gnoll Warrior, Goblin Warrior, Kobold Warrior, Ogre, Skeleton, Warrior Infantry, Wolf, Worg, Zombie (read from `pdftotext -raw` output, which keeps two-column stat blocks in order) |
+| `src/rules/monster-attack.ts` | Monster stat block attacks; Playing the Game: Critical Hits ("If the attack involves other damage dice ... you also roll those dice twice") |
 | `src/combat/combat.ts` | Playing the Game, Combat: Initiative (a Dexterity check, one roll for a group of identical creatures, Disadvantage when surprised); Dropping to 0 Hit Points: Monster Death |
 | `src/rules/creation.ts` | Character Creation, Step 3: Standard Array, Random Generation, Ability Score Point Costs table; Step 2 and Background Descriptions: background ability increases; Core <Class> Traits tables: Skill Proficiencies and Starting Equipment |
 
@@ -70,3 +73,5 @@ Where the SRD text leaves a choice open, the engine does this:
 - Initiative ties go to the higher Initiative bonus, then by name; the GM can reorder them.
 - Without armor, the engine uses the best Unarmored Defense the character's classes allow.
 - On attack rolls the engine applies Poisoned; other conditions on the attacker are listed for the DM to apply.
+- Monster attack damage of several types is applied to the target as one total; the DM handles resistances by type.
+- Timed conditions end after a set number of a chosen combatant's turn starts or ends; the DM picks the count that matches the SRD wording.
