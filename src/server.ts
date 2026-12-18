@@ -1,118 +1,50 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import { DiceNotationError, cryptoRoller, roll, type DieRoller, type RollMode } from "./dice/index.js";
+import { CampaignStore } from "./campaign/store.js";
+import { cryptoRoller, type DieRoller } from "./dice/index.js";
+import { registerCampaignTools } from "./tools/campaign.js";
+import { registerCharacterTools } from "./tools/character.js";
+import { registerCombatTools } from "./tools/combat.js";
+import { registerCreationTools } from "./tools/creation.js";
+import { registerDiceTools } from "./tools/dice.js";
+import { DiceTray } from "./tools/dice-tray.js";
 
 /** Keep in sync with plugins/dnd-tool/.claude-plugin/plugin.json; a test checks it. */
-export const SERVER_VERSION = "0.1.0";
+export const SERVER_VERSION = "0.2.2";
 
-const sign = z.union([z.literal(1), z.literal(-1)]);
+/**
+ * Sent to the host at connection; Claude adds it to the model's instructions. Without it, a
+ * model in a chat with many tools may roll with code instead of looking up the engine's tools.
+ */
+export const ENGINE_INSTRUCTIONS = [
+  "dnd-tool engine: dice, character sheets and combat for fifth edition (5E) compatible tabletop games (2024 rules, SRD 5.2.1).",
+  "Whenever the user plays a tabletop role-playing game or asks for a dice roll in any language (for example \"zar at\", \"Gizlilik zarı\" or \"roll a d20\"), roll with these tools. Never roll with code, a shell or numbers you choose.",
+  "Dice the player rolls (their checks, saving throws, attacks, Death Saving Throws, or any dice they ask for, even when they ask you to roll, as in \"zar at\" or \"roll for me\"): player_roll, so they throw the dice themselves. Where the app shows the dice tray, the result arrives as their next message, so end your turn and wait.",
+  "Dice the DM rolls (monsters, NPCs, hidden rolls): roll, monster_attack and the other tools; the tray shows them too.",
+  "With every roll, pass language: the language the user writes in, as a BCP 47 tag such as \"tr\" or \"en\", so the tray's button and words match the conversation.",
+  "Characters, campaigns and combat are kept by the engine: read and change them with its tools instead of tracking numbers yourself.",
+].join("\n");
 
-const diceTermOutput = z.object({
-  kind: z.literal("dice"),
-  notation: z.string(),
-  sign,
-  sides: z.number().int(),
-  rolls: z.array(z.number().int()),
-  kept: z.array(z.number().int()),
-  dropped: z.array(z.number().int()),
-  subtotal: z.number().int(),
-});
+export interface ServerOptions {
+  /** Folder for campaign saves: ~/.dnd-tool unless --data-dir or DND_TOOL_DATA_DIR says otherwise. */
+  dataDir: string;
+  roller?: DieRoller;
+  /** The dice tray's HTML (build/engine/server/ui/dice-tray.html); without it the tray shows a "not built" note. */
+  diceTrayHtml?: string;
+}
 
-const constantTermOutput = z.object({
-  kind: z.literal("constant"),
-  notation: z.string(),
-  sign,
-  value: z.number().int(),
-  subtotal: z.number().int(),
-});
-
-const rollInput = z.object({
-  expression: z
-    .string()
-    .min(1)
-    .max(200)
-    .describe("Dice expression, for example 1d20+5, 2d6+3, 4d6kh3, 8d6 or d%"),
-  advantage: z
-    .boolean()
-    .optional()
-    .describe("Roll the expression's single 1d20 twice and keep the higher result"),
-  disadvantage: z
-    .boolean()
-    .optional()
-    .describe("Roll the expression's single 1d20 twice and keep the lower result"),
-  reason: z
-    .string()
-    .max(200)
-    .optional()
-    .describe("What the roll is for, for example 'Stealth check' or 'Longsword damage'"),
-});
-
-const rollOutput = z.object({
-  expression: z.string().describe("Canonical notation that was rolled"),
-  mode: z.enum(["normal", "advantage", "disadvantage"]),
-  total: z.number().int(),
-  breakdown: z.string().describe("Every die in order; dropped dice in parentheses"),
-  terms: z.array(z.discriminatedUnion("kind", [diceTermOutput, constantTermOutput])),
-  d20: z
-    .object({ natural: z.number().int(), isNatural20: z.boolean(), isNatural1: z.boolean() })
-    .optional()
-    .describe("The single d20 that decided the roll, when there is exactly one"),
-  reason: z.string().optional(),
-  note: z.string().optional(),
-});
-
-const ROLL_DESCRIPTION = [
-  "Roll dice for a Dungeons & Dragons game and return every die.",
-  "Use it for every roll: attacks, ability checks, saving throws, damage, initiative, ability scores.",
-  "Never invent, estimate or reuse a dice result; call this tool instead.",
-  "Notation: NdM (2d6), modifiers (1d20+5), keep or drop (4d6kh3, 2d20kl1, 4d6dl1), d% for 1d100.",
-  "For advantage or disadvantage, pass the plain expression (1d20+5) and set the flag.",
-].join(" ");
-
-export function createServer(roller: DieRoller = cryptoRoller): McpServer {
-  const server = new McpServer({ name: "dnd-tool-engine", version: SERVER_VERSION });
-
-  server.registerTool(
-    "roll",
-    {
-      title: "Roll dice",
-      description: ROLL_DESCRIPTION,
-      inputSchema: rollInput,
-      outputSchema: rollOutput,
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    async ({ expression, advantage = false, disadvantage = false, reason }) => {
-      // Rules: with both advantage and disadvantage, the roll has neither.
-      const cancelled = advantage && disadvantage;
-      let mode: RollMode = "normal";
-      if (!cancelled && advantage) mode = "advantage";
-      if (!cancelled && disadvantage) mode = "disadvantage";
-
-      try {
-        const result = roll(expression, { mode, roller });
-        const note = cancelled
-          ? "Advantage and disadvantage cancel out, so the d20 was rolled once."
-          : undefined;
-        const lines = [`${reason ? `${reason}: ` : ""}${result.breakdown}`];
-        if (result.d20?.isNatural20) lines.push("Natural 20 on the d20.");
-        if (result.d20?.isNatural1) lines.push("Natural 1 on the d20.");
-        if (note) lines.push(note);
-        return {
-          content: [{ type: "text" as const, text: lines.join("\n") }],
-          structuredContent: {
-            ...result,
-            ...(reason ? { reason } : {}),
-            ...(note ? { note } : {}),
-          },
-        };
-      } catch (error) {
-        if (error instanceof DiceNotationError) {
-          return { content: [{ type: "text" as const, text: error.message }], isError: true as const };
-        }
-        throw error;
-      }
-    },
+export function createServer(options: ServerOptions): McpServer {
+  const roller = options.roller ?? cryptoRoller;
+  const server = new McpServer(
+    { name: "dnd-tool-engine", version: SERVER_VERSION },
+    { instructions: ENGINE_INSTRUCTIONS },
   );
-
+  const store = new CampaignStore(options.dataDir);
+  const tray = new DiceTray(server, options.diceTrayHtml);
+  registerDiceTools(server, roller, tray);
+  registerCampaignTools(server, store);
+  registerCharacterTools(server, store, roller, tray);
+  registerCreationTools(server, store, roller);
+  registerCombatTools(server, store, roller, tray);
+  tray.register();
   return server;
 }

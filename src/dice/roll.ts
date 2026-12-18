@@ -110,7 +110,7 @@ export function rollTerms(
       displays.push(String(term.value));
       continue;
     }
-    const rolls = Array.from({ length: term.count }, () => checkedRoll(roller, term.sides));
+    const rolls = Array.from({ length: term.count }, () => rollDie(roller, term.sides));
     const keep = keptIndices(rolls, term);
     const kept = rolls.filter((_, index) => keep.has(index));
     const dropped = rolls.filter((_, index) => !keep.has(index));
@@ -148,7 +148,8 @@ export function rollTerms(
   return rollResult;
 }
 
-function checkedRoll(roller: DieRoller, sides: number): number {
+/** Rolls one die and rejects impossible faces from a faulty roller. */
+export function rollDie(roller: DieRoller, sides: number): number {
   const value = roller(sides);
   if (!Number.isInteger(value) || value < 1 || value > sides) {
     throw new Error(`The die roller returned ${value} for a d${sides}.`);

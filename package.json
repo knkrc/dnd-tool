@@ -9,17 +9,21 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
-    "test": "npm run build && vitest run"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.widget.json",
+    "test": "npm run build && vitest run",
+    "preview:tray": "node scripts/preview-tray.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
     "@modelcontextprotocol/server": "^2.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
     "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

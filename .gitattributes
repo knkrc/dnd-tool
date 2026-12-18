@@ -1,2 +1,2 @@
-# Built by `npm run build`; review src/ instead.
-plugins/dnd-tool/server/index.mjs linguist-generated=true -diff
+# Built by `npm run build`; review src/ and scripts/build.mjs instead.
+plugins/dnd-tool/engine.mcpb binary linguist-generated=true
