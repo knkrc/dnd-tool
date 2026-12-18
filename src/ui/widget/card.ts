@@ -68,22 +68,3 @@ export function renderCard(root: HTMLElement, display: DiceDisplay, t: Strings):
     root.append(el("p", "saves", text));
   }
 }
-
-/** One line for the chat, in the player's language: "Stealth 22 (2d20kh1 [17, (11)] + 5), DC 15: Success". */
-export function summaryLine(display: DiceDisplay, t: Strings): string {
-  const parts = display.groups.map((group, index) => {
-    const name = index === 0 ? display.label : t.groups[group.kind];
-    if (group.total === null) return `${name}: ${t.automaticFailure}`;
-    let text = `${name} ${group.total}`;
-    if (group.breakdown) text += ` (${group.breakdown})`;
-    const verdict = outcome(group, t);
-    if (group.target && verdict) text += `, ${group.target.kind === "dc" ? "DC" : "AC"} ${group.target.value}: ${verdict.text}`;
-    else if (verdict) text += `: ${verdict.text}`;
-    return text;
-  });
-  if (display.deathSaves) {
-    const saves = display.deathSaves;
-    parts.push(saves.dead ? t.dead : saves.stable ? t.stable : t.deathSaves(saves.successes, saves.failures));
-  }
-  return parts.join("; ");
-}

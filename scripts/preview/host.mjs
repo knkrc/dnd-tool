@@ -1,34 +1,70 @@
 // Browser side of the dice tray preview: plays the part of Claude. Each scenario
 // gets the real tray in a sandboxed iframe, connected through the MCP Apps host
-// bridge; tool calls go to the real engine through /call.
+// bridge. Like Claude, the host sends the tool's input first and its result when
+// the call answers; a player_roll call answers once the player has thrown. Tool
+// calls go to the real engine through /call, or to rolls the engine made in
+// advance on the static page.
 import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
 
 const { trayHtml, scenarios, canned } = window.__PREVIEW__;
-const thrown = new Set();
 const list = document.getElementById("scenarios");
 const log = document.getElementById("log");
 const bridges = [];
+const thrown = new Set();
+/** Resolves a static player_roll call once its roll is thrown. */
+const throwWaiters = new Map();
+/** Scenarios with hostErrors play a host that fails the first throw. */
+const failedOnce = new Set();
 let theme = "light";
 let locale = "tr-TR";
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const failure = (text) => ({ isError: true, content: [{ type: "text", text }] });
+
 async function call(name, args) {
-  if (canned) return cannedCall(name, args);
   const response = await fetch("/call", { method: "POST", body: JSON.stringify({ name, arguments: args }) });
   return response.json();
 }
 
-/** The static page: the engine made every roll in advance; answer as dice_throw would. */
-function cannedCall(name, args) {
+/** The static page: answer as the engine did when it made the rolls in advance. */
+function cannedCall(name, args, scenario, index) {
+  const hostErrors = scenario.hostErrors === true;
+  if (name === "dice_pending") {
+    const pending = canned.pending[index];
+    if (scenario.late || !pending) return failure("Tool not available yet");
+    return { content: [], structuredContent: thrown.has(pending.rollId) ? { found: false } : pending };
+  }
+  if (name !== "dice_throw") return failure(`Not in the static preview: ${name}`);
   const result = canned.throws[args?.rollId];
-  if (name !== "dice_throw" || result === undefined) {
-    return { isError: true, content: [{ type: "text", text: `Not in the static preview: ${name}` }] };
+  if (result === undefined) return failure("This roll is no longer waiting: it is unknown.");
+  if (args.peek) {
+    if (hostErrors) return failure("Tool not available yet");
+    if (!thrown.has(args.rollId)) {
+      return { content: [], structuredContent: { ...result.structuredContent, status: "waiting", alreadyThrown: false } };
+    }
+  } else if (hostErrors && !failedOnce.has(args.rollId)) {
+    failedOnce.add(args.rollId);
+    throw new Error("The host lost the connection to the engine");
   }
   const done = thrown.has(args.rollId);
-  if (args.peek && !done) {
-    return { content: [], structuredContent: { ...result.structuredContent, status: "waiting", alreadyThrown: false } };
-  }
   thrown.add(args.rollId);
+  throwWaiters.get(args.rollId)?.();
   return { ...result, structuredContent: { ...result.structuredContent, alreadyThrown: done } };
+}
+
+/** The tool's answer on the static page: player_roll answers after the throw, or late scenarios after a while. */
+async function cannedAnswer(scenario, index) {
+  if (scenario.late) {
+    await sleep(1500);
+    return canned.initial[index];
+  }
+  const pending = canned.pending[index];
+  if (pending) {
+    if (!thrown.has(pending.rollId)) await new Promise((resolve) => throwWaiters.set(pending.rollId, resolve));
+    await sleep(300);
+    return canned.final[index];
+  }
+  return canned.initial[index];
 }
 
 function note(scenario, kind, payload) {
@@ -43,7 +79,7 @@ function context() {
   return { theme, locale, platform: "desktop", displayMode: "inline", availableDisplayModes: ["inline"], viewState: null };
 }
 
-async function mount(scenario) {
+async function mount(scenario, index) {
   const section = document.createElement("section");
   const title = document.createElement("h2");
   title.textContent = scenario.title;
@@ -53,18 +89,14 @@ async function mount(scenario) {
   section.append(title, frame);
   list.append(section);
 
-  const result = canned ? canned.initial[scenarios.indexOf(scenario)] : await call(scenario.tool, scenario.arguments);
   const bridge = new AppBridge(
     null,
     { name: "dnd-tool tray preview", version: "1" },
-    { serverTools: {}, message: { text: {} }, updateModelContext: { text: {} }, viewState: { maxBytes: 65536 } },
+    { serverTools: {}, updateModelContext: { text: {} }, viewState: { maxBytes: 65536 } },
     { hostContext: context() },
   );
-  bridge.oncalltool = (params) => call(params.name, params.arguments);
-  bridge.onmessage = async (params) => {
-    note(scenario.title, "message", params);
-    return {};
-  };
+  bridge.oncalltool = async (params) =>
+    canned ? cannedCall(params.name, params.arguments, scenario, index) : call(params.name, params.arguments);
   bridge.onupdatemodelcontext = async (params) => {
     note(scenario.title, "model context", params);
     return {};
@@ -75,6 +107,8 @@ async function mount(scenario) {
   };
   bridge.oninitialized = async () => {
     await bridge.sendToolInput({ arguments: scenario.arguments });
+    const result = canned ? await cannedAnswer(scenario, index) : await call(scenario.tool, scenario.arguments);
+    note(scenario.title, "tool answer to Claude", result);
     await bridge.sendToolResult(result);
   };
   await bridge.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow));
@@ -88,5 +122,5 @@ document.getElementById("theme").addEventListener("click", () => {
   for (const bridge of bridges) void bridge.sendHostContextChange({ theme });
 });
 
-for (const scenario of scenarios) await mount(scenario);
+for (const [index, scenario] of scenarios.entries()) await mount(scenario, index);
 document.body.dataset.ready = "true";
