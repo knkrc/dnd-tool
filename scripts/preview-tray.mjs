@@ -48,6 +48,7 @@ for (const [name, args] of setup) {
 
 const scenarios = [
   { title: "Oyuncu zarı: Gizlilik, avantajlı", tool: "player_roll", arguments: { tool: "roll", arguments: { expression: "1d20+5", advantage: true }, label: "Gizlilik", language: "tr" } },
+  { title: "Claude beklemeyi bıraktı: geç atış, ilk atışta bağlantı hatası", late: true, hostErrors: true, tool: "player_roll", arguments: { tool: "roll", arguments: { expression: "1d20+4" }, label: "Gizlilik", language: "tr" } },
   { title: "Oyuncu saldırısı", tool: "player_roll", arguments: { tool: "character_attack", arguments: { campaign: "preview", character: "kaya", weapon: "Longsword", target: "goblin-warrior" }, label: "Uzun kılıç saldırısı", language: "tr" } },
   { title: "Oyuncu ölüm kurtarma zarı", tool: "player_roll", arguments: { tool: "character_death_save", arguments: { campaign: "preview", character: "lira" }, label: "Ölüm kurtarma zarı", language: "tr" } },
   { title: "DM zarı: bütün zar türleri", tool: "roll", arguments: { expression: "1d4+1d6+1d8+1d10+1d12+1d20+1d100", reason: "Bütün zarlar", language: "tr" } },
@@ -57,16 +58,54 @@ const scenarios = [
 ];
 
 const STATIC = process.argv.includes("--static");
-const canned = { initial: [], throws: {} };
+/**
+ * For the static page the engine makes every roll in advance, as in Claude: a player_roll
+ * call waits while the tray finds its roll (dice_pending) and throws it, then answers.
+ * Late scenarios use an engine that stops waiting at once, as when the player is slow.
+ */
+const canned = { initial: [], pending: [], final: [], throws: {} };
 if (STATIC) {
+  const late = new Client(
+    { name: "dnd-tool tray preview (late)", version: "1" },
+    { capabilities: { extensions: { [EXTENSION_ID]: { mimeTypes: [RESOURCE_MIME_TYPE] } } } },
+  );
+  await late.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [engine],
+      env: { ...getDefaultEnvironment(), DND_TOOL_DATA_DIR: dataDir, DND_TOOL_THROW_WAIT_MS: "0" },
+    }),
+  );
   for (const scenario of scenarios) {
-    const result = await client.callTool({ name: scenario.tool, arguments: scenario.arguments });
-    canned.initial.push(result);
-    const rollId = result.structuredContent?.rollId;
-    if (typeof rollId === "string") {
-      canned.throws[rollId] = await client.callTool({ name: "dice_throw", arguments: { rollId } });
+    if (scenario.tool !== "player_roll") {
+      canned.initial.push(await client.callTool({ name: scenario.tool, arguments: scenario.arguments }));
+      canned.pending.push(null);
+      canned.final.push(null);
+      continue;
     }
+    if (scenario.late) {
+      const waiting = await late.callTool({ name: scenario.tool, arguments: scenario.arguments });
+      canned.initial.push(waiting);
+      canned.pending.push(null);
+      canned.final.push(null);
+      const rollId = waiting.structuredContent?.rollId;
+      if (typeof rollId === "string") canned.throws[rollId] = await late.callTool({ name: "dice_throw", arguments: { rollId } });
+      continue;
+    }
+    const answer = client.callTool({ name: scenario.tool, arguments: scenario.arguments });
+    let pending = null;
+    for (let attempt = 0; attempt < 100 && pending === null; attempt++) {
+      const found = (await client.callTool({ name: "dice_pending", arguments: { label: scenario.arguments.label } })).structuredContent;
+      if (found?.found) pending = found;
+      else await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    if (pending === null) throw new Error(`No waiting roll for ${scenario.title}`);
+    canned.throws[pending.rollId] = await client.callTool({ name: "dice_throw", arguments: { rollId: pending.rollId } });
+    canned.initial.push(null);
+    canned.pending.push(pending);
+    canned.final.push(await answer);
   }
+  await late.close();
 }
 
 const host = await build({

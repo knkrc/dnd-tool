@@ -9,7 +9,7 @@ import { registerDiceTools } from "./tools/dice.js";
 import { DiceTray } from "./tools/dice-tray.js";
 
 /** Keep in sync with plugins/dnd-tool/.claude-plugin/plugin.json; a test checks it. */
-export const SERVER_VERSION = "0.2.2";
+export const SERVER_VERSION = "0.2.4";
 
 /**
  * Sent to the host at connection; Claude adds it to the model's instructions. Without it, a
@@ -18,7 +18,7 @@ export const SERVER_VERSION = "0.2.2";
 export const ENGINE_INSTRUCTIONS = [
   "dnd-tool engine: dice, character sheets and combat for fifth edition (5E) compatible tabletop games (2024 rules, SRD 5.2.1).",
   "Whenever the user plays a tabletop role-playing game or asks for a dice roll in any language (for example \"zar at\", \"Gizlilik zarı\" or \"roll a d20\"), roll with these tools. Never roll with code, a shell or numbers you choose.",
-  "Dice the player rolls (their checks, saving throws, attacks, Death Saving Throws, or any dice they ask for, even when they ask you to roll, as in \"zar at\" or \"roll for me\"): player_roll, so they throw the dice themselves. Where the app shows the dice tray, the result arrives as their next message, so end your turn and wait.",
+  "Dice the player rolls (their checks, saving throws, attacks, Death Saving Throws, or any dice they ask for, even when they ask you to roll, as in \"zar at\" or \"roll for me\"): player_roll, so they throw the dice themselves. Where the app shows the dice tray, the call waits while the player throws and answers with the result: continue the scene from it. If it answers 'waiting', end your turn; when the player writes again, call roll_result with that rollId first.",
   "Dice the DM rolls (monsters, NPCs, hidden rolls): roll, monster_attack and the other tools; the tray shows them too.",
   "With every roll, pass language: the language the user writes in, as a BCP 47 tag such as \"tr\" or \"en\", so the tray's button and words match the conversation.",
   "Characters, campaigns and combat are kept by the engine: read and change them with its tools instead of tracking numbers yourself.",
@@ -39,7 +39,7 @@ export function createServer(options: ServerOptions): McpServer {
     { instructions: ENGINE_INSTRUCTIONS },
   );
   const store = new CampaignStore(options.dataDir);
-  const tray = new DiceTray(server, options.diceTrayHtml);
+  const tray = new DiceTray(server, options.diceTrayHtml, options.dataDir);
   registerDiceTools(server, roller, tray);
   registerCampaignTools(server, store);
   registerCharacterTools(server, store, roller, tray);

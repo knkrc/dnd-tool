@@ -23,7 +23,8 @@ Every die comes from the dnd-tool engine's tools. Never roll with code, a shell,
 
 ## After the call
 
-- Status `waiting`: the dice tray is on screen with the player's button. Reply with one short line in the player's language, for example "Zarını at!", and end your turn. The result arrives as the player's next message, such as "Zarımı attım: Gizlilik 17 (...)"; continue the scene from it.
+- Status `thrown`: the call waited while the player threw on the dice tray, and the result is in the answer. Continue the scene from it.
+- Status `waiting`: the player has not thrown yet. Reply with one short line in the player's language, for example "Zarını at!", and end your turn. When the player writes again (for example "attım"), call `roll_result` with the `rollId` first, then continue from its result.
 - Status `rolled` (this app shows no tray): give the total and the engine's breakdown in one line, then continue.
 - The DM's rolls also show on the tray; describe what happens in a sentence or two.
 - Mention a natural 20 or a natural 1 when the engine reports one.

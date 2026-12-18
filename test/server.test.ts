@@ -80,6 +80,7 @@ beforeAll(async () => {
       command: process.execPath,
       args: args.map((arg) => arg.replaceAll("${__dirname}", engineDir)),
       env: { ...getDefaultEnvironment(), DND_TOOL_DATA_DIR: dataDir },
+      stderr: "ignore",
     }),
   );
 });
@@ -105,6 +106,7 @@ describe("engine MCP server (engine.mcpb)", () => {
         "combat_start",
         "combat_status",
         "creation_options",
+        "dice_pending",
         "dice_throw",
         "character_attack",
         "character_check",
@@ -126,6 +128,7 @@ describe("engine MCP server (engine.mcpb)", () => {
         "monster_stats",
         "player_roll",
         "roll",
+        "roll_result",
       ].sort(),
     );
     const rollTool = tools.find((tool) => tool.name === "roll");
@@ -460,25 +463,50 @@ interface TrayRoll {
 describe("dice tray", () => {
   /** A client like the Claude desktop app, which shows MCP Apps views. */
   let tray: Client;
+  /** A second engine process on the same saves, as when Claude restarts the engine or opens another connection. */
+  let other: Client;
   const throwDice = async (rollId: string, peek = false) =>
     (await tray.callTool({ name: "dice_throw", arguments: { rollId, peek } })).structuredContent as unknown as TrayRoll;
 
-  beforeAll(async () => {
-    tray = new Client(
-      { name: "dnd-tool-tests-tray", version: "0.0.0" },
+  /** waitMs: how long the engine's player_roll waits for the throw before answering 'waiting'. */
+  const connectTray = async (name: string, waitMs?: number) => {
+    const connected = new Client(
+      { name, version: "0.0.0" },
       { capabilities: { extensions: { [EXTENSION_ID]: { mimeTypes: [RESOURCE_MIME_TYPE] } } } },
     );
-    await tray.connect(
+    await connected.connect(
       new StdioClientTransport({
         command: process.execPath,
         args: [join(engineDir, "server", "index.mjs")],
-        env: { ...getDefaultEnvironment(), DND_TOOL_DATA_DIR: dataDir },
+        env: {
+          ...getDefaultEnvironment(),
+          DND_TOOL_DATA_DIR: dataDir,
+          ...(waitMs === undefined ? {} : { DND_TOOL_THROW_WAIT_MS: String(waitMs) }),
+        },
+        stderr: "ignore",
       }),
     );
+    return connected;
+  };
+  const askToRoll = async (by: Client) => {
+    const asked = await by.callTool({
+      name: "player_roll",
+      arguments: { tool: "roll", arguments: { expression: "1d20+3" }, label: "Algı", language: "tr" },
+    });
+    return (asked.structuredContent as unknown as TrayRoll).rollId ?? "";
+  };
+  const throwOn = async (by: Client, rollId: string) =>
+    (await by.callTool({ name: "dice_throw", arguments: { rollId } })).structuredContent as unknown as TrayRoll;
+
+  beforeAll(async () => {
+    // tray stops waiting for the throw at once, like a call that timed out; other waits as in Claude.
+    tray = await connectTray("dnd-tool-tests-tray", 200);
+    other = await connectTray("dnd-tool-tests-other-process");
   });
 
   afterAll(async () => {
     await tray.close();
+    await other.close();
   });
 
   it("shows the tray with every rolling tool and hides dice_throw from the model", async () => {
@@ -488,6 +516,8 @@ describe("dice tray", () => {
       expect(ui(name)?.resourceUri, name).toBe(DICE_TRAY);
     }
     expect(ui("dice_throw")?.visibility).toEqual(["app"]);
+    expect(ui("dice_pending")?.visibility).toEqual(["app"]);
+    expect(ui("roll_result")).toBeUndefined();
   });
 
   it("serves the tray as one HTML file with nothing loaded from elsewhere", async () => {
@@ -557,6 +587,65 @@ describe("dice tray", () => {
     expect((await throwDice(rollId, true)).status).toBe("thrown");
   });
 
+  it("answers Claude's call with the throw the player makes while it waits", async () => {
+    const call = other.callTool({
+      name: "player_roll",
+      arguments: { tool: "roll", arguments: { expression: "2d6+1" }, label: "Hasar zarı", language: "tr" },
+    });
+    let rollId = "";
+    for (let attempt = 0; attempt < 40 && rollId === ""; attempt++) {
+      const pending = await tray.callTool({ name: "dice_pending", arguments: { label: "Hasar zarı" } });
+      const found = pending.structuredContent as { found: boolean; rollId?: string; preview?: unknown };
+      if (found.found) {
+        rollId = found.rollId ?? "";
+        expect(found.preview).toEqual([{ sides: 6, count: 2 }]);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    }
+    expect(rollId).not.toBe("");
+    const thrown = await throwOn(tray, rollId);
+    const answer = (await call).structuredContent as unknown as TrayRoll;
+    expect(answer).toMatchObject({ status: "thrown", rollId, label: "Hasar zarı", language: "tr" });
+    expect(answer.result?.total).toBe(thrown.result?.total);
+    expect(answer.display?.groups[0]?.dice).toHaveLength(2);
+  });
+
+  it("lets Claude read a throw that came after its call stopped waiting", async () => {
+    const rollId = await askToRoll(tray);
+    const before = await tray.callTool({ name: "roll_result", arguments: { rollId } });
+    expect((before.structuredContent as unknown as TrayRoll).status).toBe("waiting");
+    expect(textOf(before)).toContain("has not thrown yet");
+    const thrown = await throwOn(tray, rollId);
+    const after = (await tray.callTool({ name: "roll_result", arguments: { rollId } })).structuredContent as unknown as TrayRoll;
+    expect(after).toMatchObject({ status: "thrown", rollId, label: "Algı" });
+    expect(after.result?.total).toBe(thrown.result?.total);
+    const none = await tray.callTool({ name: "dice_pending", arguments: { label: "No such roll" } });
+    expect(none.structuredContent).toEqual({ found: false });
+  });
+
+  it("throws a roll that another engine process holds, and only once", async () => {
+    const rollId = await askToRoll(tray);
+    const thrown = await throwOn(other, rollId);
+    expect(thrown).toMatchObject({ status: "thrown", alreadyThrown: false, label: "Algı" });
+    const again = await throwOn(tray, rollId);
+    expect(again).toMatchObject({ status: "thrown", alreadyThrown: true });
+    expect(again.result?.total).toBe(thrown.result?.total);
+  });
+
+  it("throws once when two engine processes are asked at the same time", async () => {
+    const rollId = await askToRoll(tray);
+    const both = await Promise.all([throwOn(tray, rollId), throwOn(other, rollId)]);
+    expect(both[0]?.result?.total).toBe(both[1]?.result?.total);
+    expect(both.filter((roll) => roll.alreadyThrown === false)).toHaveLength(1);
+  });
+
+  it("refuses roll ids that are not roll ids", async () => {
+    const result = await tray.callTool({ name: "dice_throw", arguments: { rollId: "../../campaigns/tray" } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("no longer waiting");
+  });
+
   it("throws a character's check with the engine's rules", async () => {
     await tray.callTool({ name: "campaign_create", arguments: { name: "Tray" } });
     await tray.callTool({
@@ -622,6 +711,7 @@ describe("instructions", () => {
     expect(instructions).toContain("player_roll");
     expect(instructions).toContain("zar at");
     expect(instructions).toContain("pass language");
+    expect(instructions).toContain("roll_result");
   });
 });
 

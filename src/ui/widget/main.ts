@@ -1,6 +1,9 @@
-// The dice tray inside Claude. DM rolls arrive with their result and roll at
-// once; a player's roll (player_roll) waits for the button, then asks the
-// engine to roll it (dice_throw) and sends the result to the chat.
+// The dice tray inside Claude. DM rolls arrive with their result and play at
+// once. For a player's roll, Claude's player_roll call waits while the player
+// throws: the tray finds that call's roll (dice_pending), shows the button, and
+// the engine rolls it (dice_throw); the call then answers Claude with the result.
+// If the call stopped waiting first, the tray asks the player to write to
+// Claude, which reads the throw with roll_result. The tray sends no messages.
 import {
   App,
   applyDocumentTheme,
@@ -9,7 +12,7 @@ import {
   type McpUiHostContext,
 } from "@modelcontextprotocol/ext-apps";
 import type { DiceDisplay, PreviewDie } from "../display-types.js";
-import { renderCard, summaryLine } from "./card.js";
+import { renderCard } from "./card.js";
 import { DiceCanvas, type TrayDie } from "./dice3d.js";
 import { pickStrings, type Strings } from "./i18n.js";
 
@@ -122,94 +125,82 @@ async function showRoll(display: DiceDisplay, mine: boolean): Promise<void> {
   void save({ v: 1, shown: true });
 }
 
-async function tellClaude(display: DiceDisplay, summary: string, result: unknown, rollId: string): Promise<void> {
-  const host = app.getHostCapabilities();
-  let line = t.rolled(summaryLine(display, t));
-  if (host?.updateModelContext) {
+/** The player's roll this tray handles, and whether Claude's call still waits for its throw. */
+let activeRoll: string | null = null;
+let callWaiting = false;
+/** The player pressed the button and the dice are on their way: an answer arriving now is this throw's. */
+let throwingHere = false;
+let thrownHere: DiceDisplay | null = null;
+/** Claude's call answered with the throw. */
+let claudeAnswered = false;
+let shownRoll: string | null = null;
+
+/** Claude's call ended before the throw: Claude reads it with roll_result when the player writes. */
+async function lateThrow(rollId: string, summary: string, result: unknown): Promise<void> {
+  if (app.getHostCapabilities()?.updateModelContext) {
     try {
       await app.updateModelContext({
-        content: [{ type: "text", text: `dnd-tool roll ${rollId}: ${summary}` }],
+        content: [{ type: "text", text: `dnd-tool: the player threw roll ${rollId}. ${summary}`.trim() }],
         structuredContent: { rollId, result },
       });
     } catch {
-      line += `\n\n${summary}`;
+      // roll_result still has it.
     }
-  } else {
-    line += `\n\n${summary}`;
   }
-  try {
-    await app.sendMessage({ role: "user", content: [{ type: "text", text: line }] });
-    say(t.sent);
-  } catch {
-    say(t.sendFailed, "error");
-  }
+  say(t.continueHint);
 }
 
-/** A player's roll: dice rest on the tray until the player throws them. */
-async function waitForThrow(data: Record<string, unknown>): Promise<void> {
-  const rollId = String(data.rollId);
-  heading({ label: typeof data.label === "string" ? data.label : "" }, true);
-  const remembered = saved();
-  if (remembered?.rollId === rollId && remembered.display) {
-    dice.show(trayDice(remembered.display));
-    finish(remembered.display);
-    say(t.sent);
-    return;
-  }
-  try {
-    const peek = (await app.callServerTool({ name: "dice_throw", arguments: { rollId, peek: true } })) as ToolResult;
-    if (peek.isError) {
-      dice.idle(previewTray([]));
-      say(t.expired, "error");
-      return;
-    }
-    const thrown = peek.structuredContent;
-    if (thrown?.status === "thrown" && thrown.display) {
-      const display = thrown.display as DiceDisplay;
-      dice.show(trayDice(display));
-      finish(display);
-      say(t.sent);
-      return;
-    }
-  } catch {
-    // Offer the button anyway; the throw reports any problem.
-  }
-  dice.idle(previewTray((data.preview as PreviewDie[] | undefined) ?? []), 52);
+/** Shows the button; the engine rolls once, however often it is pressed. */
+function offerThrow(rollId: string, preview: PreviewDie[]): void {
+  dice.idle(previewTray(preview), 52);
   say(t.waiting);
   button.textContent = t.throw;
   button.hidden = false;
   button.disabled = false;
+  const ready = (message: string) => {
+    throwingHere = false;
+    button.disabled = false;
+    button.textContent = t.throw;
+    say(message, "error");
+  };
   const throwNow = async () => {
-    if (button.disabled) return;
+    if (button.disabled || button.hidden) return;
     button.disabled = true;
     button.textContent = t.throwing;
+    throwingHere = true;
+    let result: ToolResult;
     try {
-      const result = (await app.callServerTool({ name: "dice_throw", arguments: { rollId } })) as ToolResult;
-      if (result.isError) {
-        const error = textOf(result);
+      result = (await app.callServerTool({ name: "dice_throw", arguments: { rollId } })) as ToolResult;
+    } catch (error) {
+      ready(`${t.failed}: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (result.isError) {
+      const error = textOf(result);
+      if (/no longer waiting/i.test(error)) {
+        throwingHere = false;
         button.hidden = true;
-        say(`${t.failed}: ${error}`, "error");
-        await app.sendMessage({ role: "user", content: [{ type: "text", text: t.throwFailed(error) }] }).catch(() => undefined);
+        say(t.expired, "error");
         return;
       }
-      const thrown = result.structuredContent ?? {};
-      const display = thrown.display as DiceDisplay;
-      t = pickStrings({ language: display.language, label: display.label, locale: hostLocale });
-      button.hidden = true;
-      say("");
-      await dice.throw(trayDice(display));
-      finish(display);
-      void save({ v: 1, rollId, display });
-      if (thrown.alreadyThrown !== true) {
-        await tellClaude(display, String(thrown.summary ?? ""), thrown.result, rollId);
-      } else {
-        say(t.sent);
-      }
-    } catch (error) {
-      button.disabled = false;
-      button.textContent = t.throw;
-      say(`${t.failed}: ${error instanceof Error ? error.message : String(error)}`, "error");
+      // The engine keeps a roll's result, so pressing again is safe: it never rolls twice.
+      ready(`${t.failed}: ${error}`);
+      return;
     }
+    const thrown = result.structuredContent ?? {};
+    const display = thrown.display as DiceDisplay;
+    // Whether Claude's call still waited when the dice came back; its answer may arrive during the animation.
+    const live = callWaiting;
+    t = pickStrings({ language: display.language, label: display.label, locale: hostLocale });
+    button.hidden = true;
+    say("");
+    thrownHere = display;
+    await dice.throw(trayDice(display));
+    finish(display);
+    throwingHere = false;
+    void save({ v: 1, rollId, display });
+    if (live || claudeAnswered) say(t.claudeHasIt);
+    else await lateThrow(rollId, String(thrown.summary ?? ""), thrown.result);
   };
   button.onclick = () => void throwNow();
   byId<HTMLDivElement>("tray").onclick = (event) => {
@@ -217,9 +208,82 @@ async function waitForThrow(data: Record<string, unknown>): Promise<void> {
   };
 }
 
+/** Claude's player_roll call started: find its roll, so the player throws while the call waits. */
+async function fromInput(args: Record<string, unknown> | undefined): Promise<void> {
+  if (!args || typeof args.tool !== "string" || typeof args.label !== "string" || activeRoll !== null) return;
+  const rollLabel = args.label;
+  t = pickStrings({
+    language: typeof args.language === "string" ? args.language : undefined,
+    label: rollLabel,
+    locale: hostLocale,
+  });
+  heading({ label: rollLabel }, true);
+  dice.idle(previewTray([]), 52);
+  say(t.preparing);
+  for (let attempt = 0; attempt < 30 && activeRoll === null; attempt++) {
+    try {
+      const pending = (await app.callServerTool({ name: "dice_pending", arguments: { label: rollLabel } })) as ToolResult;
+      const found = pending.isError ? undefined : pending.structuredContent;
+      if (found?.found === true && typeof found.rollId === "string") {
+        if (activeRoll !== null) return;
+        activeRoll = found.rollId;
+        callWaiting = true;
+        offerThrow(found.rollId, (found.preview as PreviewDie[] | undefined) ?? []);
+        return;
+      }
+    } catch {
+      // The host may still be connecting the tray.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+}
+
+/** player_roll or roll_result answered: the roll was thrown, or Claude stopped waiting for it. */
+async function playerRoll(rollId: string, data: Record<string, unknown>, display: DiceDisplay | undefined): Promise<void> {
+  const sameRoll = activeRoll === rollId;
+  callWaiting = false;
+  if (data.status === "thrown") {
+    if (sameRoll && (thrownHere || throwingHere)) {
+      claudeAnswered = true;
+      if (thrownHere && !throwingHere) say(t.claudeHasIt);
+      return;
+    }
+    activeRoll = rollId;
+    button.hidden = true;
+    if (display) await showRoll(display, true);
+    say(t.claudeHasIt);
+    return;
+  }
+  if (sameRoll) {
+    if (thrownHere) await lateThrow(rollId, "", undefined);
+    return;
+  }
+  activeRoll = rollId;
+  heading({ label: typeof data.label === "string" ? data.label : "" }, true);
+  const remembered = saved();
+  if (remembered?.rollId === rollId && remembered.display) {
+    dice.show(trayDice(remembered.display));
+    finish(remembered.display);
+    return;
+  }
+  // A roll thrown since (a reopened conversation) shows its dice; any other answer leaves the button on.
+  try {
+    const peek = (await app.callServerTool({ name: "dice_throw", arguments: { rollId, peek: true } })) as ToolResult;
+    const thrown = peek.isError ? undefined : peek.structuredContent;
+    if (thrown?.status === "thrown" && thrown.display) {
+      dice.show(trayDice(thrown.display as DiceDisplay));
+      finish(thrown.display as DiceDisplay);
+      return;
+    }
+  } catch {
+    // The host may still be connecting the tray; the button works once it has.
+  }
+  offerThrow(rollId, (data.preview as PreviewDie[] | undefined) ?? []);
+}
+
 async function handle(result: ToolResult): Promise<void> {
   if (result.isError) {
-    dice.idle(previewTray([]));
+    if (activeRoll === null) dice.idle(previewTray([]));
     say(textOf(result), "error");
     return;
   }
@@ -231,11 +295,16 @@ async function handle(result: ToolResult): Promise<void> {
     label: display?.label ?? (typeof data.label === "string" ? data.label : undefined),
     locale: hostLocale,
   });
-  if (data.status === "waiting" && typeof data.rollId === "string") return waitForThrow(data);
+  if (typeof data.rollId === "string" && (data.status === "waiting" || data.status === "thrown")) {
+    return playerRoll(data.rollId, data, display);
+  }
   if (!display) {
     say(textOf(result));
     return;
   }
+  const key = JSON.stringify(display);
+  if (shownRoll === key) return;
+  shownRoll = key;
   await showRoll(display, data.status === "rolled");
 }
 
@@ -249,6 +318,11 @@ function applyContext(context: McpUiHostContext | undefined): void {
 
 let connected = false;
 let queued: ToolResult | null = null;
+let queuedInput: Record<string, unknown> | null = null;
+app.ontoolinput = (params) => {
+  if (connected) void fromInput(params.arguments);
+  else queuedInput = params.arguments ?? {};
+};
 app.ontoolresult = (result) => {
   if (connected) void handle(result as ToolResult);
   else queued = result as ToolResult;
@@ -260,5 +334,6 @@ void (async () => {
   await app.connect();
   connected = true;
   applyContext(app.getHostContext());
+  if (queuedInput) void fromInput(queuedInput);
   if (queued) await handle(queued);
 })();

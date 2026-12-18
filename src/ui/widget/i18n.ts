@@ -20,13 +20,13 @@ export interface Strings {
   deathSaves: (successes: number, failures: number) => string;
   stable: string;
   dead: string;
-  sent: string;
-  sendFailed: string;
+  preparing: string;
+  /** After the throw, while Claude's call answers with the result. */
+  claudeHasIt: string;
+  /** After a throw that came when Claude's call had stopped waiting. */
+  continueHint: string;
   expired: string;
   failed: string;
-  /** The player's message to Claude after a throw. */
-  rolled: (summary: string) => string;
-  throwFailed: (error: string) => string;
 }
 
 const tr: Strings = {
@@ -55,12 +55,11 @@ const tr: Strings = {
   deathSaves: (successes, failures) => `Başarı ${successes}/3, başarısızlık ${failures}/3`,
   stable: "Durumu sabit",
   dead: "Öldü",
-  sent: "Sonuç sohbete gönderildi",
-  sendFailed: "Sonuç sohbete gönderilemedi; sonucu kendin yazabilirsin.",
+  preparing: "Zar hazırlanıyor",
+  claudeHasIt: "Sonuç Claude'a iletildi",
+  continueHint: "Claude'un devam etmesi için sohbete \"attım\" yaz.",
   expired: "Bu zar artık beklemiyor. Claude'dan yeni bir zar iste.",
   failed: "Zar atılamadı",
-  rolled: (summary) => `Zarımı attım: ${summary}`,
-  throwFailed: (error) => `Zarımı atamadım: ${error}`,
 };
 
 const en: Strings = {
@@ -89,12 +88,11 @@ const en: Strings = {
   deathSaves: (successes, failures) => `Successes ${successes}/3, failures ${failures}/3`,
   stable: "Stable",
   dead: "Dead",
-  sent: "Result sent to the chat",
-  sendFailed: "Couldn't send the result to the chat; you can type it yourself.",
+  preparing: "Getting the dice ready",
+  claudeHasIt: "Claude has the result",
+  continueHint: "Type \"rolled\" in the chat so Claude can continue.",
   expired: "This roll is no longer waiting. Ask Claude for a new roll.",
   failed: "Couldn't roll",
-  rolled: (summary) => `I rolled: ${summary}`,
-  throwFailed: (error) => `I couldn't roll: ${error}`,
 };
 
 const isTurkish = (tag: string | undefined) => (tag ?? "").toLowerCase().startsWith("tr");
