@@ -5,7 +5,7 @@ description: This skill should be used when the player wants to create a new cha
 
 # Create a character
 
-Guide the player through SRD 5.2.1 character creation and save the result with the dnd-tool engine, whose tools appear as `mcp__plugin_dnd-tool_engine__<tool>`.
+Guide the player through SRD 5.2.1 character creation and save the result with the dnd-tool engine's tools (`creation_options`, `ability_scores`, `character_create` and the other `character_*` tools). In Claude Code and Cowork they come from this plugin; in chat they come from the dnd-tool engine desktop extension. If they are not available, tell the player that the engine is not running and stop: in chat they install it by opening `engine.mcpb` with Claude. Never build a character without the engine.
 
 ## Ground rules
 

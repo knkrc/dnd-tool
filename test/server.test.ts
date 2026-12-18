@@ -1,19 +1,30 @@
-// Drives the built bundle (plugins/dnd-tool/server/index.mjs) over stdio, the way
-// Claude Code runs it. `npm test` builds the bundle first.
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+// Drives the engine bundle that ships in the plugin (plugins/dnd-tool/engine.mcpb)
+// the way Claude starts it: unpacks it, runs the command from its manifest and
+// points saves at a temporary folder through DND_TOOL_DATA_DIR. `npm test` builds
+// the bundle first.
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
-import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { EXTENSION_ID, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
+import { unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SERVER_VERSION } from "../src/server.js";
 
-const bundle = fileURLToPath(new URL("../plugins/dnd-tool/server/index.mjs", import.meta.url));
-const manifest = fileURLToPath(
+const mcpbPath = fileURLToPath(new URL("../plugins/dnd-tool/engine.mcpb", import.meta.url));
+const pluginJsonPath = fileURLToPath(
   new URL("../plugins/dnd-tool/.claude-plugin/plugin.json", import.meta.url),
 );
+
+interface BundleManifest {
+  name: string;
+  version: string;
+  long_description: string;
+  server: { mcp_config: { command: string; args: string[]; env?: Record<string, string> } };
+}
 
 interface RollOutput {
   expression: string;
@@ -47,21 +58,39 @@ function textOf(result: CallResult): string {
 
 let client: Client;
 let dataDir: string;
+let engineDir: string;
+let bundleManifest: BundleManifest;
 
 beforeAll(async () => {
+  engineDir = await mkdtemp(join(tmpdir(), "dnd-tool-mcpb-"));
+  for (const [path, bytes] of Object.entries(unzipSync(readFileSync(mcpbPath)))) {
+    await mkdir(dirname(join(engineDir, path)), { recursive: true });
+    await writeFile(join(engineDir, path), bytes);
+  }
+  bundleManifest = JSON.parse(
+    await readFile(join(engineDir, "manifest.json"), "utf8"),
+  ) as BundleManifest;
+  const { command, args } = bundleManifest.server.mcp_config;
+  expect(command).toBe("node");
+
   dataDir = await mkdtemp(join(tmpdir(), "dnd-tool-engine-"));
   client = new Client({ name: "dnd-tool-tests", version: "0.0.0" });
   await client.connect(
-    new StdioClientTransport({ command: process.execPath, args: [bundle, "--data-dir", dataDir] }),
+    new StdioClientTransport({
+      command: process.execPath,
+      args: args.map((arg) => arg.replaceAll("${__dirname}", engineDir)),
+      env: { ...getDefaultEnvironment(), DND_TOOL_DATA_DIR: dataDir },
+    }),
   );
 });
 
 afterAll(async () => {
   await client.close();
   await rm(dataDir, { recursive: true, force: true });
+  await rm(engineDir, { recursive: true, force: true });
 });
 
-describe("engine MCP server (built bundle)", () => {
+describe("engine MCP server (engine.mcpb)", () => {
   it("lists every engine tool", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual(
@@ -76,6 +105,7 @@ describe("engine MCP server (built bundle)", () => {
         "combat_start",
         "combat_status",
         "creation_options",
+        "dice_throw",
         "character_attack",
         "character_check",
         "character_conditions",
@@ -94,6 +124,7 @@ describe("engine MCP server (built bundle)", () => {
         "character_update",
         "monster_attack",
         "monster_stats",
+        "player_roll",
         "roll",
       ].sort(),
     );
@@ -409,9 +440,233 @@ describe("campaigns and characters", () => {
   });
 });
 
-describe("version", () => {
-  it("matches plugin.json", () => {
-    const { version } = JSON.parse(readFileSync(manifest, "utf8")) as { version: string };
-    expect(SERVER_VERSION).toBe(version);
+const DICE_TRAY = "ui://dnd-tool/dice-tray.html";
+
+interface TrayRoll {
+  status: string;
+  rollId?: string;
+  label: string;
+  alreadyThrown?: boolean;
+  preview?: Array<{ sides: number; count: number }>;
+  result?: { total?: number };
+  language?: string;
+  display?: {
+    label: string;
+    language?: string;
+    groups: Array<{ dice: unknown[]; total: number | null; modifier: number }>;
+  };
+}
+
+describe("dice tray", () => {
+  /** A client like the Claude desktop app, which shows MCP Apps views. */
+  let tray: Client;
+  const throwDice = async (rollId: string, peek = false) =>
+    (await tray.callTool({ name: "dice_throw", arguments: { rollId, peek } })).structuredContent as unknown as TrayRoll;
+
+  beforeAll(async () => {
+    tray = new Client(
+      { name: "dnd-tool-tests-tray", version: "0.0.0" },
+      { capabilities: { extensions: { [EXTENSION_ID]: { mimeTypes: [RESOURCE_MIME_TYPE] } } } },
+    );
+    await tray.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [join(engineDir, "server", "index.mjs")],
+        env: { ...getDefaultEnvironment(), DND_TOOL_DATA_DIR: dataDir },
+      }),
+    );
+  });
+
+  afterAll(async () => {
+    await tray.close();
+  });
+
+  it("shows the tray with every rolling tool and hides dice_throw from the model", async () => {
+    const { tools } = await client.listTools();
+    const ui = (name: string) => (tools.find((tool) => tool.name === name)?._meta as { ui?: Record<string, unknown> } | undefined)?.ui;
+    for (const name of ["roll", "character_check", "character_attack", "character_death_save", "monster_attack", "player_roll"]) {
+      expect(ui(name)?.resourceUri, name).toBe(DICE_TRAY);
+    }
+    expect(ui("dice_throw")?.visibility).toEqual(["app"]);
+  });
+
+  it("serves the tray as one HTML file with nothing loaded from elsewhere", async () => {
+    const { resources } = await client.listResources();
+    expect(resources.find((resource) => resource.uri === DICE_TRAY)?.mimeType).toBe(RESOURCE_MIME_TYPE);
+    const { contents } = await client.readResource({ uri: DICE_TRAY });
+    const page = contents[0];
+    expect(page?.mimeType).toBe(RESOURCE_MIME_TYPE);
+    const html = page !== undefined && "text" in page ? page.text : "";
+    expect(html).toContain('<canvas id="dice"');
+    expect(html).not.toMatch(/<(script|link|img|iframe)[^>]+(src|href)=/i);
+    expect(html.length).toBeLessThan(400_000);
+  });
+
+  it("puts a DM roll's dice on the tray", async () => {
+    const result = await client.callTool({
+      name: "roll",
+      arguments: { expression: "2d6+3", reason: "Hasar", language: "tr" },
+    });
+    const rolled = result.structuredContent as unknown as RollOutput & { display: NonNullable<TrayRoll["display"]> };
+    expect(rolled.display.label).toBe("Hasar");
+    expect(rolled.display.language).toBe("tr");
+    expect(rolled.display.groups[0]?.dice).toHaveLength(2);
+    expect(rolled.display.groups[0]).toMatchObject({ total: rolled.total, modifier: 3 });
+  });
+
+  it("rolls a player's roll at once where no tray is shown", async () => {
+    const result = await client.callTool({
+      name: "player_roll",
+      arguments: { tool: "roll", arguments: { expression: "1d20+5" }, label: "Gizlilik" },
+    });
+    const rolled = result.structuredContent as unknown as TrayRoll;
+    expect(rolled.status).toBe("rolled");
+    expect(rolled.rollId).toBeUndefined();
+    expect(rolled.result?.total).toBeGreaterThanOrEqual(6);
+    expect(rolled.result?.total).toBeLessThanOrEqual(25);
+  });
+
+  it("holds a player's roll until the tray throws it, and throws it only once", async () => {
+    const asked = await tray.callTool({
+      name: "player_roll",
+      arguments: { tool: "roll", arguments: { expression: "1d20+5", advantage: true }, label: "Gizlilik", language: "tr" },
+    });
+    const waiting = asked.structuredContent as unknown as TrayRoll;
+    expect(waiting).toMatchObject({
+      status: "waiting",
+      label: "Gizlilik",
+      language: "tr",
+      preview: [{ sides: 20, count: 2 }],
+    });
+    expect(textOf(asked)).toContain("End your turn");
+    const rollId = waiting.rollId ?? "";
+
+    expect((await throwDice(rollId, true)).status).toBe("waiting");
+    // A double click: both requests get the one roll the engine made.
+    const [first, second] = await Promise.all([throwDice(rollId), throwDice(rollId)]);
+    expect(first?.status).toBe("thrown");
+    expect(second?.result?.total).toBe(first?.result?.total);
+    expect([first, second].filter((roll) => roll?.alreadyThrown === false)).toHaveLength(1);
+    expect(first?.display?.label).toBe("Gizlilik");
+    expect(first?.display?.language).toBe("tr");
+    expect(first?.display?.groups[0]?.dice).toHaveLength(2);
+
+    const again = await throwDice(rollId);
+    expect(again).toMatchObject({ status: "thrown", alreadyThrown: true });
+    expect(again.result?.total).toBe(first?.result?.total);
+    expect((await throwDice(rollId, true)).status).toBe("thrown");
+  });
+
+  it("throws a character's check with the engine's rules", async () => {
+    await tray.callTool({ name: "campaign_create", arguments: { name: "Tray" } });
+    await tray.callTool({
+      name: "character_create",
+      arguments: {
+        campaign: "tray",
+        name: "Kaya",
+        classes: [{ name: "Fighter", level: 1 }],
+        abilities: { str: 16, dex: 12, con: 14, int: 10, wis: 12, cha: 8 },
+      },
+    });
+    const asked = await tray.callTool({
+      name: "player_roll",
+      arguments: {
+        tool: "character_check",
+        arguments: { campaign: "tray", character: "kaya", kind: "save", ability: "str", dc: 10 },
+        label: "Kuvvet kurtarma zarı",
+      },
+    });
+    const rollId = (asked.structuredContent as unknown as TrayRoll).rollId ?? "";
+    const thrown = await throwDice(rollId);
+    const check = thrown.result as unknown as { total: number; success: boolean; dc: number };
+    expect(check.dc).toBe(10);
+    expect(check.success).toBe(check.total >= 10);
+    expect(thrown.display?.groups[0]?.total).toBe(check.total);
+  });
+
+  it("refuses a roll that cannot happen before the tray shows it", async () => {
+    const invalid = await tray.callTool({
+      name: "player_roll",
+      arguments: { tool: "character_check", arguments: { campaign: "tray" }, label: "x" },
+    });
+    expect(invalid.isError).toBe(true);
+    expect(textOf(invalid)).toContain("Invalid arguments for character_check");
+
+    const missing = await tray.callTool({
+      name: "player_roll",
+      arguments: {
+        tool: "character_check",
+        arguments: { campaign: "tray", character: "nobody", kind: "save", ability: "dex" },
+        label: "x",
+      },
+    });
+    expect(missing.isError).toBe(true);
+
+    const healthy = await tray.callTool({
+      name: "player_roll",
+      arguments: { tool: "character_death_save", arguments: { campaign: "tray", character: "kaya" }, label: "x" },
+    });
+    expect(healthy.isError).toBe(true);
+    expect(textOf(healthy)).toContain("only at 0 HP");
+
+    const expired = await tray.callTool({ name: "dice_throw", arguments: { rollId: "not-a-roll" } });
+    expect(expired.isError).toBe(true);
+    expect(textOf(expired)).toContain("no longer waiting");
+  });
+});
+
+describe("instructions", () => {
+  it("tells the model to roll with the engine, and who throws which dice", () => {
+    const instructions = client.getInstructions() ?? "";
+    expect(instructions).toContain("Never roll with code");
+    expect(instructions).toContain("player_roll");
+    expect(instructions).toContain("zar at");
+    expect(instructions).toContain("pass language");
+  });
+});
+
+describe("plugin and bundle", () => {
+  const plugin = JSON.parse(readFileSync(pluginJsonPath, "utf8")) as {
+    name: string;
+    version: string;
+    mcpServers: unknown;
+  };
+
+  it("keeps one version in plugin.json, the bundle manifest and the server", () => {
+    expect(bundleManifest.version).toBe(plugin.version);
+    expect(SERVER_VERSION).toBe(plugin.version);
+  });
+
+  it("starts the engine from the bundle", () => {
+    expect(plugin.mcpServers).toBe("./engine.mcpb");
+    // Claude Code names the server after the bundle, so tools appear as
+    // mcp__plugin_dnd-tool_dnd-tool__<tool>; commands pre-allow them by that name.
+    expect(bundleManifest.name).toBe(plugin.name);
+  });
+
+  it("saves outside the bundle unless told otherwise", () => {
+    // The default (~/.dnd-tool) is shared by chat, Cowork and Claude Code.
+    expect(bundleManifest.server.mcp_config.env).toBeUndefined();
+    expect(bundleManifest.server.mcp_config.args.join(" ")).not.toContain("--data-dir");
+  });
+
+  it("carries the dice tray", async () => {
+    const html = await readFile(join(engineDir, "server", "ui", "dice-tray.html"), "utf8");
+    expect(html).toContain('<canvas id="dice"');
+  });
+
+  it("carries the license and the SRD attribution", async () => {
+    await expect(readFile(join(engineDir, "LICENSE"), "utf8")).resolves.toContain("MIT License");
+    expect(bundleManifest.long_description).toContain(
+      "This work includes material from the System Reference Document 5.2.1",
+    );
+  });
+
+  it("writes saves to DND_TOOL_DATA_DIR", async () => {
+    // The tests above created campaigns through the engine started with that variable.
+    const result = await client.callTool({ name: "campaign_list", arguments: {} });
+    expect(result.isError).toBeFalsy();
+    const saved = await readFile(join(dataDir, "campaigns", "rules", "campaign.json"), "utf8");
+    expect(JSON.parse(saved)).toMatchObject({ id: "rules" });
   });
 });

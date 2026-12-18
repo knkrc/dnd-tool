@@ -11,6 +11,7 @@
 # Node
 node_modules/
 dist/
+build/
 
 # Python
 __pycache__/
@@ -20,5 +21,11 @@ __pycache__/
 # Downloaded sources: SRD PDF and its extracted text (see docs/srd.md)
 .cache/
 
+# Claude Code unpacks engine.mcpb here when the plugin is loaded with --plugin-dir
+.mcpb-cache/
+
 # Claude Code local settings
 .claude/settings.local.json
+
+# Claude Code preview server settings (local)
+.claude/launch.json

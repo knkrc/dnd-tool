@@ -1,34 +1,38 @@
 # dnd-tool (plugin)
 
-This folder is the Claude Code plugin itself. Claude Code loads the plugin from this folder only, so keep docs, tests and research outside it.
+This folder is the plugin itself. Claude loads the plugin from this folder only, so keep docs, tests and research outside it.
 
 ## Install
 
-Inside Claude Code 2.1.275 or later:
+In the Claude desktop app, open **Customize > Plugins**, choose **Add marketplace** and enter `knkrc/dnd-tool`, then install **dnd-tool** from the **Discover** tab. The engine runs in Cowork and Claude Code; for chat, open `engine.mcpb` with Claude to install it as a desktop extension.
+
+In Claude Code in a terminal (2.1.275 or later), where the engine needs Node.js 20 or later:
 
 ```text
 /plugin install dnd-tool --marketplace knkrc/dnd-tool
 ```
-
-Players need Node.js 20 or later: the engine runs as a local MCP server.
 
 ## Contents
 
 | Path | Purpose |
 | --- | --- |
 | `.claude-plugin/plugin.json` | Plugin manifest |
-| `.mcp.json` | Starts the bundled engine as the `engine` MCP server, with saves in `${CLAUDE_PLUGIN_DATA}` |
-| `server/index.mjs` | The engine, built from `src/` by `npm run build`. Do not edit by hand |
+| `engine.mcpb` | The engine as an MCP Bundle, started through `mcpServers` in `plugin.json`; chat players install the same file as a desktop extension. Built from `src/` by `npm run build`. Do not edit by hand |
 | `commands/roll.md` | `/dnd-tool:roll <dice> [adv\|dis] [reason]`: dice rolls through the engine |
 | `skills/create-character/SKILL.md` | `/dnd-tool:create-character`: guided character creation in the player's language |
+| `skills/dice/SKILL.md` | `/dnd-tool:dice`: picks up dice requests in any language ("zar at", "roll for Stealth") and rolls them with the engine, so the player throws their own dice on the tray |
 
 ## Engine tools
 
-They appear in Claude Code as `mcp__plugin_dnd-tool_engine__<tool>`.
+They appear in Claude Code as `mcp__plugin_dnd-tool_dnd-tool__<tool>`; in chat they come from the dnd-tool engine extension. Saves live in `~/.dnd-tool/campaigns/`.
+
+In the Claude desktop app, every roll also shows on the dice tray: animated dice and a result card. The player throws their own rolls with its button; the DM's and the monsters' rolls play on their own. The engine still rolls every die; the tray only draws its results.
 
 | Tool | Purpose |
 | --- | --- |
-| `roll` | Dice rolls |
+| `roll` | Dice rolls the DM makes |
+| `player_roll` | Dice the player throws on the dice tray; where no tray is shown, the engine rolls at once |
+| `dice_throw` | Used only by the dice tray: rolls the waiting roll once |
 | `campaign_create`, `campaign_list` | Campaigns |
 | `creation_options`, `ability_scores` | SRD choices and ability score methods for new characters |
 | `character_create`, `character_get`, `character_list`, `character_update` | Character sheets and XP |

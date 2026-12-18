@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { roll, type DieRoller, type RollMode } from "../dice/index.js";
+import { diceDisplaySchema, inLanguage, languageInput, rollDisplay } from "../ui/dice-display.js";
+import { DICE_TRAY_META, type DiceTray } from "./dice-tray.js";
 import { textBlock, toolError } from "./results.js";
 
 const sign = z.union([z.literal(1), z.literal(-1)]);
@@ -43,6 +45,7 @@ const rollInput = z.object({
     .max(200)
     .optional()
     .describe("What the roll is for, for example 'Stealth check' or 'Longsword damage'"),
+  language: languageInput,
 });
 
 export const rollOutput = z.object({
@@ -60,50 +63,61 @@ export const rollOutput = z.object({
 });
 
 const ROLL_DESCRIPTION = [
-  "Roll dice for a Dungeons & Dragons game and return every die.",
-  "Use it for every roll: attacks, ability checks, saving throws, damage, initiative, ability scores.",
-  "Never invent, estimate or reuse a dice result; call this tool instead.",
+  "Roll dice for a tabletop role-playing game (5E, Dungeons & Dragons) and return every die; apps that show views draw them on an animated dice tray. Requests come in any language, for example 'zar at'.",
+  "Use it only for rolls the DM makes. When the player asks for dice, even by asking you to roll ('roll for me', 'zar at'), use player_roll with tool 'roll' so they throw them.",
+  "Never invent, estimate or reuse a dice result; call a tool instead.",
   "Notation: NdM (2d6), modifiers (1d20+5), keep or drop (4d6kh3, 2d20kl1, 4d6dl1), d% for 1d100.",
   "For advantage or disadvantage, pass the plain expression (1d20+5) and set the flag.",
 ].join(" ");
 
-export function registerDiceTools(server: McpServer, roller: DieRoller): void {
+export function registerDiceTools(server: McpServer, roller: DieRoller, tray: DiceTray): void {
+  const rollDice = async ({
+    expression,
+    advantage = false,
+    disadvantage = false,
+    reason,
+    language,
+  }: z.infer<typeof rollInput>) => {
+    // SRD 5.2.1: with both Advantage and Disadvantage, the roll has neither.
+    const cancelled = advantage && disadvantage;
+    let mode: RollMode = "normal";
+    if (!cancelled && advantage) mode = "advantage";
+    if (!cancelled && disadvantage) mode = "disadvantage";
+
+    try {
+      const result = roll(expression, { mode, roller });
+      const note = cancelled
+        ? "Advantage and disadvantage cancel out, so the d20 was rolled once."
+        : undefined;
+      const lines = [`${reason ? `${reason}: ` : ""}${result.breakdown}`];
+      if (result.d20?.isNatural20) lines.push("Natural 20 on the d20.");
+      if (result.d20?.isNatural1) lines.push("Natural 1 on the d20.");
+      if (note) lines.push(note);
+      return {
+        content: [textBlock(lines.join("\n"))],
+        structuredContent: {
+          ...result,
+          ...(reason ? { reason } : {}),
+          ...(note ? { note } : {}),
+          display: inLanguage(rollDisplay(result, reason ?? result.expression), language),
+        },
+      };
+    } catch (error) {
+      return toolError(error);
+    }
+  };
+
   server.registerTool(
     "roll",
     {
       title: "Roll dice",
       description: ROLL_DESCRIPTION,
       inputSchema: rollInput,
-      outputSchema: rollOutput,
+      outputSchema: rollOutput.extend({ display: diceDisplaySchema }),
       annotations: { readOnlyHint: true, openWorldHint: false },
+      _meta: DICE_TRAY_META,
     },
-    async ({ expression, advantage = false, disadvantage = false, reason }) => {
-      // SRD 5.2.1: with both Advantage and Disadvantage, the roll has neither.
-      const cancelled = advantage && disadvantage;
-      let mode: RollMode = "normal";
-      if (!cancelled && advantage) mode = "advantage";
-      if (!cancelled && disadvantage) mode = "disadvantage";
-
-      try {
-        const result = roll(expression, { mode, roller });
-        const note = cancelled
-          ? "Advantage and disadvantage cancel out, so the d20 was rolled once."
-          : undefined;
-        const lines = [`${reason ? `${reason}: ` : ""}${result.breakdown}`];
-        if (result.d20?.isNatural20) lines.push("Natural 20 on the d20.");
-        if (result.d20?.isNatural1) lines.push("Natural 1 on the d20.");
-        if (note) lines.push(note);
-        return {
-          content: [textBlock(lines.join("\n"))],
-          structuredContent: {
-            ...result,
-            ...(reason ? { reason } : {}),
-            ...(note ? { note } : {}),
-          },
-        };
-      } catch (error) {
-        return toolError(error);
-      }
-    },
+    rollDice,
   );
+  tray.addThrowable("roll", rollInput, rollDice);
 }

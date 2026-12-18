@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>dnd-tool dice tray</title>
+<style>
+:root {
+  --ink: var(--color-text-primary, #1f1e1d);
+  --sub: var(--color-text-secondary, #5f5e5a);
+  --line: var(--color-border-primary, rgba(31, 30, 29, 0.14));
+  --tray: var(--color-background-secondary, #f1efe8);
+  --chip: var(--color-background-tertiary, #e8e6df);
+  --good-bg: var(--color-background-success, #eaf3de);
+  --good-ink: var(--color-text-success, #3b6d11);
+  --bad-bg: var(--color-background-danger, #fcebeb);
+  --bad-ink: var(--color-text-danger, #a32d2d);
+  --accent-bg: var(--color-background-info, #e6f1fb);
+  --accent-ink: var(--color-text-info, #185fa5);
+  --radius: var(--border-radius-md, 8px);
+  --radius-lg: var(--border-radius-lg, 12px);
+}
+:root[data-theme="dark"] {
+  --ink: var(--color-text-primary, #ecebe8);
+  --sub: var(--color-text-secondary, #a5a39d);
+  --line: var(--color-border-primary, rgba(236, 235, 232, 0.16));
+  --tray: var(--color-background-secondary, #262624);
+  --chip: var(--color-background-tertiary, #30302e);
+  --good-bg: var(--color-background-success, #27500a);
+  --good-ink: var(--color-text-success, #c0dd97);
+  --bad-bg: var(--color-background-danger, #501313);
+  --bad-ink: var(--color-text-danger, #f7c1c1);
+  --accent-bg: var(--color-background-info, #0c447c);
+  --accent-ink: var(--color-text-info, #b5d4f4);
+}
+html, body { margin: 0; background: transparent; color: var(--ink); }
+body { font: 14px/1.5 var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif); }
+main { padding: 2px 0 4px; }
+.head { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 8px; min-height: 20px; }
+.who { font-size: 12px; color: var(--sub); }
+.label { font-size: 15px; font-weight: 600; }
+.tray { position: relative; background: var(--tray); border-radius: var(--radius-lg); overflow: hidden; cursor: default; }
+.tray canvas { display: block; width: 100%; }
+.throw {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  font: inherit; font-size: 15px; font-weight: 600; padding: 9px 22px; border-radius: 999px;
+  border: 0; background: var(--ink); color: var(--tray); cursor: pointer;
+}
+.throw:hover { opacity: 0.9; }
+.throw:disabled { opacity: 0.6; cursor: progress; }
+.throw:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.card { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.badge { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: var(--radius); background: var(--accent-bg); color: var(--accent-ink); }
+.badge.good { background: var(--good-bg); color: var(--good-ink); }
+.badge.bad { background: var(--bad-bg); color: var(--bad-ink); }
+.group + .group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.group-head { display: flex; gap: 8px; align-items: baseline; font-size: 12px; color: var(--sub); }
+.group-note { text-transform: lowercase; }
+.group-line { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; }
+.total { font-size: 26px; font-weight: 600; line-height: 1.15; }
+.group.main .total { font-size: 32px; }
+.target { font-size: 13px; color: var(--sub); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; padding: 2px 8px; border-radius: var(--radius); background: var(--chip); }
+.chip.dropped { background: transparent; border: 1px solid var(--line); color: var(--sub); text-decoration: line-through; }
+.chip.modifier { color: var(--sub); }
+.chip.formula { background: transparent; color: var(--sub); font-family: var(--font-mono, ui-monospace, monospace); }
+.saves { margin: 8px 0 0; font-size: 13px; color: var(--sub); }
+.status { margin: 8px 2px 0; font-size: 12px; color: var(--sub); }
+.status.error { color: var(--bad-ink); }
+</style>
+</head>
+<body>
+<main>
+  <div class="head"><span id="label" class="label"></span><span id="who" class="who" hidden></span></div>
+  <div id="tray" class="tray"><canvas id="dice" aria-hidden="true"></canvas><button id="throw" class="throw" type="button" hidden></button></div>
+  <section id="card" class="card" aria-live="polite" hidden></section>
+  <p id="status" class="status" role="status" hidden></p>
+</main>
+<script>/*__DICE_TRAY_SCRIPT__*/</script>
+</body>
+</html>

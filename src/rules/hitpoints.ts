@@ -174,7 +174,8 @@ export function gainTemporaryHitPoints(character: Character, amount: number, rep
 }
 
 /** Rolls a Death Saving Throw with the engine's d20. */
-export function deathSavingThrow(character: Character, roller: DieRoller): Outcome & { roll: number } {
+/** Throws unless the character can make a Death Saving Throw now. */
+export function assertCanMakeDeathSave(character: Character): void {
   assertAlive(character);
   if (character.hp.current > 0) {
     throw new RuleError(
@@ -184,6 +185,10 @@ export function deathSavingThrow(character: Character, roller: DieRoller): Outco
   if (character.stable) {
     throw new RuleError(`${character.name} is Stable and doesn't make Death Saving Throws.`);
   }
+}
+
+export function deathSavingThrow(character: Character, roller: DieRoller): Outcome & { roll: number } {
+  assertCanMakeDeathSave(character);
   const roll = rollDie(roller, 20);
   const next = clone(character);
   const events: string[] = [];

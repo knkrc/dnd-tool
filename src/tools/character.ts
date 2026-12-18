@@ -22,6 +22,7 @@ import { levelUp } from "../rules/leveling.js";
 import { changeSpellSlot } from "../rules/spell-slots.js";
 import {
   applyDamage,
+  assertCanMakeDeathSave,
   deathSavingThrow,
   gainTemporaryHitPoints,
   heal,
@@ -31,7 +32,9 @@ import {
 import { longRest, shortRest, type HitDieRoll } from "../rules/rest.js";
 import { changeConditions } from "../rules/status.js";
 import { updateCharacter } from "../rules/update.js";
+import { checkDisplay, deathSaveDisplay, diceDisplaySchema, inLanguage, languageInput } from "../ui/dice-display.js";
 import { rollOutput } from "./dice.js";
+import { DICE_TRAY_META, type DiceTray } from "./dice-tray.js";
 import { textBlock, toolError } from "./results.js";
 
 const campaignId = z.string().describe("Campaign id from campaign_list or campaign_create");
@@ -67,7 +70,12 @@ function outcomeResult(character: Character, events: string[]) {
   };
 }
 
-export function registerCharacterTools(server: McpServer, store: CampaignStore, roller: DieRoller): void {
+export function registerCharacterTools(
+  server: McpServer,
+  store: CampaignStore,
+  roller: DieRoller,
+  tray: DiceTray,
+): void {
   /** Loads a character, applies a rule, saves the result and logs the change. */
   async function commit(
     tool: string,
@@ -382,30 +390,40 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
     },
   );
 
+  const deathSaveInput = z.object({ campaign: campaignId, character: characterId, language: languageInput });
+  const deathSave = async ({ campaign, character, language }: z.infer<typeof deathSaveInput>) => {
+    try {
+      let roll = 0;
+      const outcome = await commit("character_death_save", campaign, character, (sheet) => {
+        const result = deathSavingThrow(sheet, roller);
+        roll = result.roll;
+        return result;
+      });
+      const result = outcomeResult(outcome.character, outcome.events);
+      const display = inLanguage(
+        deathSaveDisplay(roll, result.structuredContent.character, "Death Saving Throw"),
+        language,
+      );
+      return { ...result, structuredContent: { ...result.structuredContent, roll, display } };
+    } catch (error) {
+      return toolError(error);
+    }
+  };
   server.registerTool(
     "character_death_save",
     {
       title: "Roll a Death Saving Throw",
       description:
-        "Roll a Death Saving Throw for a character at 0 HP with the engine's d20: 10 or higher succeeds, a natural 1 counts as two failures, a natural 20 restores 1 Hit Point. Three successes make the character Stable; three failures kill.",
-      inputSchema: z.object({ campaign: campaignId, character: characterId }),
-      outputSchema: outcomeOutput.extend({ roll: z.number().int() }),
+        "Roll a Death Saving Throw for a character at 0 HP with the engine's d20: 10 or higher succeeds, a natural 1 counts as two failures, a natural 20 restores 1 Hit Point. Three successes make the character Stable; three failures kill. When the player rolls it themselves, use player_roll with this tool so they throw the die.",
+      inputSchema: deathSaveInput,
+      outputSchema: outcomeOutput.extend({ roll: z.number().int(), display: diceDisplaySchema }),
       annotations: changes,
+      _meta: DICE_TRAY_META,
     },
-    async ({ campaign, character }) => {
-      try {
-        let roll = 0;
-        const outcome = await commit("character_death_save", campaign, character, (sheet) => {
-          const result = deathSavingThrow(sheet, roller);
-          roll = result.roll;
-          return result;
-        });
-        const result = outcomeResult(outcome.character, outcome.events);
-        return { ...result, structuredContent: { ...result.structuredContent, roll } };
-      } catch (error) {
-        return toolError(error);
-      }
-    },
+    deathSave,
+  );
+  tray.addThrowable("character_death_save", deathSaveInput, deathSave, async ({ campaign, character }) =>
+    assertCanMakeDeathSave(await store.getCharacter(campaign, character)),
   );
 
   server.registerTool(
@@ -620,24 +638,58 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
   );
 
   const int = z.number().int();
+  const checkInput = z.object({
+    campaign: campaignId,
+    character: characterId,
+    kind: z.enum(["ability", "save", "skill"]),
+    ability: abilitySchema.optional().describe("Needed for ability checks and saves; overrides a skill's usual ability"),
+    skill: skillSchema.optional(),
+    dc: z.number().int().min(1).max(40).optional(),
+    advantage: z.boolean().optional(),
+    disadvantage: z.boolean().optional(),
+    bonus: z.number().int().min(-20).max(20).optional().describe("Situational modifier"),
+    reason: z.string().max(200).optional(),
+    language: languageInput,
+  });
+  const check = async (input: z.infer<typeof checkInput>) => {
+    try {
+      const sheet = await store.getCharacter(input.campaign, input.character);
+      const result = d20Test(sheet, input, roller);
+      await store.appendLog(input.campaign, {
+        tool: "character_check",
+        character: input.character,
+        test: result.test,
+        total: result.total,
+        dc: result.dc,
+        success: result.success,
+        reason: input.reason,
+      });
+      const lines = [`${sheet.name}: ${result.test}${input.reason ? ` (${input.reason})` : ""}`];
+      if (result.roll !== null) lines.push(result.roll.breakdown);
+      if (result.success !== null) {
+        lines.push(`${result.success ? "Success" : "Failure"} against DC ${result.dc}.`);
+      }
+      lines.push(...result.notes);
+      return {
+        content: [textBlock(lines.join("\n"))],
+        structuredContent: {
+          character: sheet.id,
+          ...result,
+          ...(input.reason ? { reason: input.reason } : {}),
+          display: inLanguage(checkDisplay(input.kind, result, sheet.name, input.reason ?? result.test), input.language),
+        },
+      };
+    } catch (error) {
+      return toolError(error);
+    }
+  };
   server.registerTool(
     "character_check",
     {
       title: "Roll a character's check or saving throw",
       description:
-        "Roll an ability check, skill check or saving throw for a character with the engine's d20. Adds the ability modifier, the Proficiency Bonus when proficient, and the Exhaustion penalty. Applies Poisoned (Disadvantage on ability checks), Restrained (Disadvantage on Dexterity saves), and Paralyzed, Petrified, Stunned or Unconscious (automatic failure on Strength and Dexterity saves). With a DC it reports success when the total equals or exceeds it. Use it instead of the roll tool whenever a character makes a check or save.",
-      inputSchema: z.object({
-        campaign: campaignId,
-        character: characterId,
-        kind: z.enum(["ability", "save", "skill"]),
-        ability: abilitySchema.optional().describe("Needed for ability checks and saves; overrides a skill's usual ability"),
-        skill: skillSchema.optional(),
-        dc: z.number().int().min(1).max(40).optional(),
-        advantage: z.boolean().optional(),
-        disadvantage: z.boolean().optional(),
-        bonus: z.number().int().min(-20).max(20).optional().describe("Situational modifier"),
-        reason: z.string().max(200).optional(),
-      }),
+        "Roll an ability check, skill check or saving throw for a character with the engine's d20. Adds the ability modifier, the Proficiency Bonus when proficient, and the Exhaustion penalty. Applies Poisoned (Disadvantage on ability checks), Restrained (Disadvantage on Dexterity saves), and Paralyzed, Petrified, Stunned or Unconscious (automatic failure on Strength and Dexterity saves). With a DC it reports success when the total equals or exceeds it. Use it instead of the roll tool whenever a character makes a check or save; when the player rolls it themselves, use player_roll with this tool so they throw the die.",
+      inputSchema: checkInput,
       outputSchema: z.object({
         character: z.string(),
         test: z.string(),
@@ -652,39 +704,14 @@ export function registerCharacterTools(server: McpServer, store: CampaignStore, 
         roll: rollOutput.nullable(),
         notes: z.array(z.string()),
         reason: z.string().optional(),
+        display: diceDisplaySchema,
       }),
       annotations: changes,
+      _meta: DICE_TRAY_META,
     },
-    async (input) => {
-      try {
-        const sheet = await store.getCharacter(input.campaign, input.character);
-        const result = d20Test(sheet, input, roller);
-        await store.appendLog(input.campaign, {
-          tool: "character_check",
-          character: input.character,
-          test: result.test,
-          total: result.total,
-          dc: result.dc,
-          success: result.success,
-          reason: input.reason,
-        });
-        const lines = [`${sheet.name}: ${result.test}${input.reason ? ` (${input.reason})` : ""}`];
-        if (result.roll !== null) lines.push(result.roll.breakdown);
-        if (result.success !== null) {
-          lines.push(`${result.success ? "Success" : "Failure"} against DC ${result.dc}.`);
-        }
-        lines.push(...result.notes);
-        return {
-          content: [textBlock(lines.join("\n"))],
-          structuredContent: {
-            character: sheet.id,
-            ...result,
-            ...(input.reason ? { reason: input.reason } : {}),
-          },
-        };
-      } catch (error) {
-        return toolError(error);
-      }
-    },
+    check,
+  );
+  tray.addThrowable("character_check", checkInput, check, ({ campaign, character }) =>
+    store.getCharacter(campaign, character),
   );
 }

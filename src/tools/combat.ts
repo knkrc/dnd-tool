@@ -19,10 +19,13 @@ import { weaponAttack } from "../rules/attack.js";
 import { viewCharacter } from "../rules/character.js";
 import { LISTED_CONDITIONS, conditionName, type ListedCondition } from "../rules/conditions.js";
 import { RuleError } from "../rules/errors.js";
-import { applyDamage, type DamageOptions } from "../rules/hitpoints.js";
+import { applyDamage, assertAlive, type DamageOptions } from "../rules/hitpoints.js";
 import { monsterAttack } from "../rules/monster-attack.js";
 import { changeConditions } from "../rules/status.js";
+import { findWeapon } from "../data/equipment.js";
+import { attackDisplay, diceDisplaySchema, inLanguage, languageInput, monsterAttackDisplay } from "../ui/dice-display.js";
 import { rollOutput } from "./dice.js";
+import { DICE_TRAY_META, type DiceTray } from "./dice-tray.js";
 import { textBlock, toolError } from "./results.js";
 
 const int = z.number().int();
@@ -168,7 +171,12 @@ async function damageCombatant(
   return { combat: next, events: result.events };
 }
 
-export function registerCombatTools(server: McpServer, store: CampaignStore, roller: DieRoller): void {
+export function registerCombatTools(
+  server: McpServer,
+  store: CampaignStore,
+  roller: DieRoller,
+  tray: DiceTray,
+): void {
   server.registerTool(
     "combat_start",
     {
@@ -363,26 +371,82 @@ export function registerCombatTools(server: McpServer, store: CampaignStore, rol
     },
   );
 
+  const attackInput = z.object({
+    campaign: campaignId,
+    character: z.string().describe("Attacking character's id"),
+    weapon: z.string().min(1).max(40).describe("SRD weapon name, for example 'Longsword'"),
+    target: z.string().optional().describe("Combatant id in the running combat"),
+    targetAc: z.number().int().min(1).max(40).optional(),
+    ability: z.enum(["str", "dex"]).optional().describe("Finesse weapons only"),
+    twoHanded: z.boolean().optional().describe("Versatile weapons wielded with two hands"),
+    advantage: z.boolean().optional(),
+    disadvantage: z.boolean().optional(),
+    proficient: z.boolean().optional().describe("Override the proficiency from the starting class"),
+    attackBonus: z.number().int().min(-10).max(10).optional(),
+    damageBonus: z.number().int().min(-10).max(20).optional(),
+    language: languageInput,
+  });
+  const attack = async (input: z.infer<typeof attackInput>) => {
+    try {
+      const sheet = await store.getCharacter(input.campaign, input.character);
+      let targetAc = input.targetAc;
+      let combat: Combat | null = null;
+      if (input.target !== undefined) {
+        combat = await activeCombat(store, input.campaign);
+        const status = await buildStatus(store, input.campaign, combat);
+        const entry = status.order.find((candidate) => candidate.id === input.target);
+        if (entry === undefined) throw new RuleError(`No combatant "${input.target}" in this combat; see combat_status.`);
+        if (entry.defeated) throw new RuleError(`${entry.name} is already defeated.`);
+        targetAc = entry.ac;
+      }
+      const result = weaponAttack(sheet, { ...input, targetAc }, roller);
+      let applied: string[] = [];
+      if (combat !== null && input.target !== undefined && result.hit === true) {
+        const damage = await damageCombatant(
+          store,
+          input.campaign,
+          combat,
+          input.target,
+          result.damageTotal,
+          { critical: result.critical },
+          `${sheet.name}'s ${result.weapon}`,
+        );
+        applied = damage.events;
+      }
+      await store.appendLog(input.campaign, {
+        tool: "character_attack",
+        character: sheet.id,
+        weapon: result.weapon,
+        target: input.target,
+        attack: result.attack.total,
+        hit: result.hit,
+        damage: result.damageTotal,
+      });
+      const verdict = result.hit === null ? "" : result.hit ? (result.critical ? " Critical Hit!" : " Hit.") : " Miss.";
+      const lines = [`${sheet.name} attacks with ${result.weapon}: ${result.attack.breakdown}.${verdict}`];
+      if (result.damage !== null) lines.push(`Damage: ${result.damage.breakdown} ${result.damageType}.`);
+      lines.push(...result.notes, ...applied);
+      return {
+        content: [textBlock(lines.join("\n"))],
+        structuredContent: {
+          attacker: sheet.id,
+          target: input.target ?? null,
+          ...result,
+          applied,
+          display: inLanguage(attackDisplay(result, sheet.name, result.weapon), input.language),
+        },
+      };
+    } catch (error) {
+      return toolError(error);
+    }
+  };
   server.registerTool(
     "character_attack",
     {
       title: "Make a weapon attack",
       description:
-        "Make a weapon attack for a character with an SRD weapon: the engine rolls the attack (Strength for melee, Dexterity for ranged, the better one for Finesse, plus the Proficiency Bonus when proficient), applies natural 20 and natural 1, and rolls damage (dice twice on a Critical Hit; Versatile with twoHanded). Give target, a combatant id in the running combat, to use its AC and apply the damage on a hit; or give targetAc.",
-      inputSchema: z.object({
-        campaign: campaignId,
-        character: z.string().describe("Attacking character's id"),
-        weapon: z.string().min(1).max(40).describe("SRD weapon name, for example 'Longsword'"),
-        target: z.string().optional().describe("Combatant id in the running combat"),
-        targetAc: z.number().int().min(1).max(40).optional(),
-        ability: z.enum(["str", "dex"]).optional().describe("Finesse weapons only"),
-        twoHanded: z.boolean().optional().describe("Versatile weapons wielded with two hands"),
-        advantage: z.boolean().optional(),
-        disadvantage: z.boolean().optional(),
-        proficient: z.boolean().optional().describe("Override the proficiency from the starting class"),
-        attackBonus: z.number().int().min(-10).max(10).optional(),
-        damageBonus: z.number().int().min(-10).max(20).optional(),
-      }),
+        "Make a weapon attack for a character with an SRD weapon: the engine rolls the attack (Strength for melee, Dexterity for ranged, the better one for Finesse, plus the Proficiency Bonus when proficient), applies natural 20 and natural 1, and rolls damage (dice twice on a Critical Hit; Versatile with twoHanded). Give target, a combatant id in the running combat, to use its AC and apply the damage on a hit; or give targetAc. When the player makes the attack themselves, use player_roll with this tool so they throw the dice.",
+      inputSchema: attackInput,
       outputSchema: z.object({
         attacker: z.string(),
         target: z.string().nullable(),
@@ -399,58 +463,24 @@ export function registerCombatTools(server: McpServer, store: CampaignStore, rol
         damageType: z.string(),
         notes: z.array(z.string()),
         applied: z.array(z.string()),
+        display: diceDisplaySchema,
       }),
       annotations: changes,
+      _meta: DICE_TRAY_META,
     },
-    async (input) => {
-      try {
-        const sheet = await store.getCharacter(input.campaign, input.character);
-        let targetAc = input.targetAc;
-        let combat: Combat | null = null;
-        if (input.target !== undefined) {
-          combat = await activeCombat(store, input.campaign);
-          const status = await buildStatus(store, input.campaign, combat);
-          const entry = status.order.find((candidate) => candidate.id === input.target);
-          if (entry === undefined) throw new RuleError(`No combatant "${input.target}" in this combat; see combat_status.`);
-          if (entry.defeated) throw new RuleError(`${entry.name} is already defeated.`);
-          targetAc = entry.ac;
-        }
-        const result = weaponAttack(sheet, { ...input, targetAc }, roller);
-        let applied: string[] = [];
-        if (combat !== null && input.target !== undefined && result.hit === true) {
-          const damage = await damageCombatant(
-            store,
-            input.campaign,
-            combat,
-            input.target,
-            result.damageTotal,
-            { critical: result.critical },
-            `${sheet.name}'s ${result.weapon}`,
-          );
-          applied = damage.events;
-        }
-        await store.appendLog(input.campaign, {
-          tool: "character_attack",
-          character: sheet.id,
-          weapon: result.weapon,
-          target: input.target,
-          attack: result.attack.total,
-          hit: result.hit,
-          damage: result.damageTotal,
-        });
-        const verdict = result.hit === null ? "" : result.hit ? (result.critical ? " Critical Hit!" : " Hit.") : " Miss.";
-        const lines = [`${sheet.name} attacks with ${result.weapon}: ${result.attack.breakdown}.${verdict}`];
-        if (result.damage !== null) lines.push(`Damage: ${result.damage.breakdown} ${result.damageType}.`);
-        lines.push(...result.notes, ...applied);
-        return {
-          content: [textBlock(lines.join("\n"))],
-          structuredContent: { attacker: sheet.id, target: input.target ?? null, ...result, applied },
-        };
-      } catch (error) {
-        return toolError(error);
-      }
-    },
+    attack,
   );
+  tray.addThrowable("character_attack", attackInput, attack, async (input) => {
+    assertAlive(await store.getCharacter(input.campaign, input.character));
+    if (findWeapon(input.weapon) === undefined) throw new RuleError(`"${input.weapon}" is not an SRD 5.2.1 weapon.`);
+    if (input.target !== undefined) {
+      const combat = await activeCombat(store, input.campaign);
+      const status = await buildStatus(store, input.campaign, combat);
+      const entry = status.order.find((candidate) => candidate.id === input.target);
+      if (entry === undefined) throw new RuleError(`No combatant "${input.target}" in this combat; see combat_status.`);
+      if (entry.defeated) throw new RuleError(`${entry.name} is already defeated.`);
+    }
+  });
 
   server.registerTool(
     "monster_attack",
@@ -466,6 +496,7 @@ export function registerCombatTools(server: McpServer, store: CampaignStore, rol
         targetAc: z.number().int().min(1).max(40).optional(),
         advantage: z.boolean().optional(),
         disadvantage: z.boolean().optional(),
+        language: languageInput,
       }),
       outputSchema: z.object({
         attacker: z.string(),
@@ -482,8 +513,10 @@ export function registerCombatTools(server: McpServer, store: CampaignStore, rol
         effect: z.string().nullable(),
         notes: z.array(z.string()),
         applied: z.array(z.string()),
+        display: diceDisplaySchema,
       }),
       annotations: changes,
+      _meta: DICE_TRAY_META,
     },
     async (input) => {
       try {
@@ -544,7 +577,13 @@ export function registerCombatTools(server: McpServer, store: CampaignStore, rol
         lines.push(...result.notes, ...applied);
         return {
           content: [textBlock(lines.join("\n"))],
-          structuredContent: { attacker: attacker.id, target: input.target ?? null, ...result, applied },
+          structuredContent: {
+            attacker: attacker.id,
+            target: input.target ?? null,
+            ...result,
+            applied,
+            display: inLanguage(monsterAttackDisplay(result, attacker.name, result.attack), input.language),
+          },
         };
       } catch (error) {
         return toolError(error);
